@@ -734,24 +734,6 @@
       color: var(--text-main);
       box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
-    .btn-split {
-      border: 1px dashed #94A3B8;
-      background: #F8FAFC;
-      color: var(--text-main);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-split.active {
-      border-style: solid;
-      border-color: var(--accent);
-      background: #EEF2FF;
-      color: var(--accent);
-    }
-
     .date-row {
       display: flex;
       align-items: center;
@@ -854,27 +836,6 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-    }
-
-    .split-panel {
-      display: none;
-      background: #EEF2FF;
-      border: 1px solid #C7D2FE;
-      border-radius: 12px;
-      padding: 8px 12px;
-      margin-bottom: 8px;
-      font-size: 11px;
-    }
-    .split-panel.show { display: block; }
-    .split-row {
-      display: flex;
-      justify-content: space-between;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-    .split-panel input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
     }
 
     .soft-warning {
@@ -2281,14 +2242,13 @@
         <input type="date" id="txDateInput" class="date-input" />
       </div>
 
-      <!-- Type & Split -->
+      <!-- Transaction Type -->
       <div class="controls-row">
         <div class="type-toggle">
           <button class="type-btn active" id="typeOut" onclick="setType('out')">− Keluar</button>
           <button class="type-btn" id="typeIn" onclick="setType('in')">+ Masuk</button>
           <button class="type-btn" id="typeSet" onclick="setType('set')" style="display:none;">↻ Update Total</button>
         </div>
-        <button class="btn-split" id="btnSplit" onclick="toggleSplit()">Split Struk</button>
       </div>
 
       <!-- Debt Adjustment Info -->
@@ -2302,15 +2262,6 @@
         <span class="amount-currency">Rp</span>
         <div class="amount-display num" id="amountDisplay">0</div>
         <button class="btn-backspace" onclick="pressBack()">⌫</button>
-      </div>
-
-      <!-- Split Struk Slider -->
-      <div class="split-panel" id="splitPanel">
-        <div class="split-row">
-          <span style="color:var(--usaha);"><span id="splitLabelUsaha">Dapur Kita</span>: <span class="num" id="splitUsaha">Rp 0</span></span>
-          <span style="color:var(--keluarga);"><span id="splitLabelKeluarga">Keluarga</span>: <span class="num" id="splitKeluarga">Rp 0</span></span>
-        </div>
-        <input type="range" id="splitRange" min="10" max="90" value="60" oninput="updateSplitUI()" />
       </div>
 
       <!-- Soft Warning -->
@@ -2639,7 +2590,6 @@
     let manageType = 'out';
     let presetPocket = 'usaha';
     let amountStr = '';
-    let isSplit = false;
     let lastUndoBatch = null;
     let snackbarTimer = null;
 
@@ -2796,8 +2746,6 @@
       document.getElementById('manageTabKeluarga').textContent = CONFIG.keluarga.label;
       document.getElementById('presetTabUsaha').textContent = CONFIG.usaha.label;
       document.getElementById('presetTabKeluarga').textContent = CONFIG.keluarga.label;
-      document.getElementById('splitLabelUsaha').textContent = CONFIG.usaha.label;
-      document.getElementById('splitLabelKeluarga').textContent = CONFIG.keluarga.label;
     }
 
     function renderDashboard() {
@@ -3266,7 +3214,6 @@
       });
 
       const isDebt = pocket === 'hutang';
-      document.getElementById('btnSplit').style.display = isDebt ? 'none' : 'inline-block';
       document.getElementById('typeSet').style.display = isDebt ? 'inline-block' : 'none';
       document.getElementById('typeOut').textContent = isDebt ? '− Kurangi' : '− Keluar';
       document.getElementById('typeIn').textContent = isDebt ? '+ Tambah' : '+ Masuk';
@@ -3280,7 +3227,6 @@
       document.getElementById('typeIn').classList.toggle('active', currentType === 'in');
       document.getElementById('typeSet').classList.toggle('active', currentType === 'set');
 
-      if (isDebt && isSplit) toggleSplit();
       const cats = getActiveCategoryList();
       currentCategory = cats[0];
       renderChips();
@@ -3293,7 +3239,6 @@
       document.getElementById('typeOut').classList.toggle('active', type === 'out');
       document.getElementById('typeIn').classList.toggle('active', type === 'in');
       document.getElementById('typeSet').classList.toggle('active', type === 'set');
-      if (type !== 'out' && isSplit) toggleSplit();
       currentCategory = getActiveCategoryList()[0];
       renderChips();
       updateDebtHint();
@@ -3344,14 +3289,6 @@
       }
     }
 
-    function toggleSplit() {
-      isSplit = !isSplit;
-      document.getElementById('btnSplit').classList.toggle('active', isSplit);
-      document.getElementById('splitPanel').classList.toggle('show', isSplit);
-      if (isSplit) setType('out');
-      updateSplitUI();
-    }
-
     function pressKey(val) {
       if (amountStr.length + val.length > 10) return;
       if (amountStr === '' && (val === '0' || val === '000')) return;
@@ -3373,17 +3310,7 @@
     function updateAmountUI() {
       const val = parseInt(amountStr || '0', 10);
       document.getElementById('amountDisplay').textContent = val.toLocaleString('id-ID');
-      updateSplitUI();
       updateWarning();
-    }
-
-    function updateSplitUI() {
-      const val = parseInt(amountStr || '0', 10);
-      const pct = parseInt(document.getElementById('splitRange').value, 10);
-      const pUsaha = Math.round(val * (pct / 100));
-      const pKeluarga = val - pUsaha;
-      document.getElementById('splitUsaha').textContent = rp(pUsaha);
-      document.getElementById('splitKeluarga').textContent = rp(pKeluarga);
     }
 
     function updateWarning() {
@@ -3425,18 +3352,7 @@
       const date = document.getElementById('txDateInput').value || todayISO();
       const time = nowTime();
 
-      if (isSplit) {
-        const pct = parseInt(document.getElementById('splitRange').value, 10);
-        const pUsaha = Math.round(rawVal * (pct / 100));
-        const pKeluarga = rawVal - pUsaha;
-        state.balances.usaha -= pUsaha;
-        state.balances.keluarga -= pKeluarga;
-        state.transactions.unshift(
-          { id: Date.now() + 1, pocket: 'keluarga', type: 'out', category: 'Belanja Rumah (Split)', amount: pKeluarga, note, date, time },
-          { id: Date.now(), pocket: 'usaha', type: 'out', category: 'Bahan Baku (Split)', amount: pUsaha, note, date, time }
-        );
-        showSnackbar('Split struk ' + rp(rawVal) + ' tersimpan', true);
-      } else if (currentCategory === 'Transfer Gaji' && currentPocket === 'usaha' && currentType === 'out') {
+      if (currentCategory === 'Transfer Gaji' && currentPocket === 'usaha' && currentType === 'out') {
         state.balances.usaha -= rawVal;
         state.balances.keluarga += rawVal;
         state.transactions.unshift(
@@ -3532,7 +3448,6 @@
       document.getElementById('noteInput').value = '';
       updateAmountUI();
       updateDebtHint();
-      if (isSplit) toggleSplit();
       renderDashboard();
       if (!keepOpen) closeAllSheets();
     }
