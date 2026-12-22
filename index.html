@@ -2039,7 +2039,7 @@
       </div>
     </div>
 
-    <div class="app-content ringkas-view" id="ringkasView">
+    <div class="app-content ringkas-view hidden" id="ringkasView">
       <div class="summary-card">
         <div class="summary-label">Total Saldo Likuid (Usaha + Keluarga)</div>
         <div class="summary-value num" id="totalLiquid">Rp 0</div>
@@ -2100,7 +2100,7 @@
     </div>
 
     <!-- Halaman Dashboard Analitik (Hologram Dark Glassmorphism) -->
-    <div class="dashboard-view" id="dashboardView">
+    <div class="dashboard-view active" id="dashboardView">
       <div class="holo-header">
         <div>
           <div style="font-size:15px; font-weight:800; color:#FFFFFF;">Dashboard Analitik</div>
@@ -2191,8 +2191,8 @@
 
     <!-- Bottom Navigation -->
     <div class="bottom-nav">
-      <button class="nav-btn active" id="navRingkas" onclick="switchView('ringkas')"><span>📋</span>Ringkas</button>
-      <button class="nav-btn" id="navDashboard" onclick="switchView('dashboard')"><span>📊</span>Dashboard</button>
+      <button class="nav-btn" id="navRingkas" onclick="switchView('ringkas')"><span>📋</span>Ringkas</button>
+      <button class="nav-btn active" id="navDashboard" onclick="switchView('dashboard')"><span>📊</span>Dashboard</button>
       <button class="fab-add" onclick="openSheet('usaha')" aria-label="Catat Cepat">+</button>
       <button class="nav-btn" onclick="openSheet('keluarga')"><span>🏠</span>Keluarga</button>
       <button class="nav-btn" onclick="openSettings()"><span>⚙️</span>Atur</button>
@@ -3536,7 +3536,7 @@
     }
 
     /* ========== NAVIGASI HALAMAN RINGKAS & DASHBOARD ANALITIK ========== */
-    let activeView = 'ringkas';
+    let activeView = 'dashboard';
     let dashRange = 'daily';
     let pendingDeleteId = null;
 
@@ -3956,6 +3956,7 @@
 
     checkAutoSewaBilling();
     renderDashboard();
+    renderAnalyticsDashboard();
   </script>
 
   <script>
