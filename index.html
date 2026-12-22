@@ -3460,45 +3460,45 @@
     }
 
     function getWeekKey(isoDate) {
-      const d = new Date(isoDate + 'T00:00:00');
-      const day = d.getDate();
-      const weekNum = Math.ceil(day / 7);
-      return `${isoDate.slice(0, 7)}-W${weekNum}`;
+      const parts = isoDate.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const day = (d.getDay() + 6) % 7;
+      d.setDate(d.getDate() - day);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
     function formatBucketLabel(key) {
-      if (dashRange === 'daily') {
-        return key.slice(8, 10) + '/' + key.slice(5, 7);
-      } else if (dashRange === 'weekly') {
-        const w = key.split('-W')[1];
+      if (dashRange === 'daily' || dashRange === 'weekly') return key.slice(8, 10) + '/' + key.slice(5, 7);
+      if (dashRange === 'monthly') {
         const mIdx = parseInt(key.slice(5, 7), 10) - 1;
         const mNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-        return `M${w} ${mNames[mIdx]}`;
-      } else if (dashRange === 'monthly') {
-        const mIdx = parseInt(key.slice(5, 7), 10) - 1;
-        const mNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-        return `${mNames[mIdx]} '${key.slice(2, 4)}`;
+        return mNames[mIdx] + " '" + key.slice(2, 4);
       }
       return key;
     }
 
     function getFilteredTransactionsForDash() {
-      const today = new Date();
-      const thisYear = String(today.getFullYear());
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const todaySerial = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+      const currentMonth = today.getFullYear() * 12 + today.getMonth();
+      const currentYear = today.getFullYear();
       return state.transactions.filter(t => {
-        if (!t.date) return true;
-        if (dashRange === 'daily') {
-          const txDate = new Date(t.date + 'T00:00:00');
-          const diffDays = (today - txDate) / (1000 * 60 * 60 * 24);
-          return diffDays >= -1 && diffDays <= 14;
-        } else if (dashRange === 'weekly') {
-          const txDate = new Date(t.date + 'T00:00:00');
-          const diffDays = (today - txDate) / (1000 * 60 * 60 * 24);
-          return diffDays >= -1 && diffDays <= 60;
-        } else if (dashRange === 'monthly') {
-          return t.date.startsWith(thisYear);
+        // Hanya kas operasional Dapur Kita; transaksi keluarga dan hutang dikecualikan.
+        if (t.pocket !== 'usaha') return false;
+        const iso = t.date || todayISO();
+        const parts = iso.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return false;
+        const txSerial = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+        const diffDays = Math.floor((todaySerial - txSerial) / 86400000);
+        if (diffDays < 0) return false;
+        if (dashRange === 'daily') return diffDays < 7;
+        if (dashRange === 'weekly') return diffDays < 49;
+        if (dashRange === 'monthly') {
+          const txMonth = parts[0] * 12 + parts[1] - 1;
+          return txMonth <= currentMonth && txMonth > currentMonth - 12;
         }
-        return true;
+        return parts[0] <= currentYear && parts[0] > currentYear - 5;
       });
     }
 
@@ -3509,7 +3509,7 @@
       const catTotals = {};
 
       txs.forEach(t => {
-        if (t.pocket === 'hutang') return;
+        if (t.pocket !== 'usaha') return;
         if (t.type === 'in') {
           totalIn += t.amount;
         } else {
@@ -3522,15 +3522,15 @@
       const ratio = totalIn > 0 ? Math.round((totalOut / totalIn) * 100) : (totalOut > 0 ? 100 : 0);
       const totDebt = totalDebt();
 
-      const daysDivisor = dashRange === 'daily' ? 7 : (dashRange === 'weekly' ? 28 : (dashRange === 'monthly' ? Math.max(1, new Date().getDate()) : 365));
+      const daysDivisor = dashRange === 'daily' ? 7 : (dashRange === 'weekly' ? 49 : (dashRange === 'monthly' ? 365 : 1825));
       const avgDailyOut = totalOut / daysDivisor;
       const runwayDays = avgDailyOut > 0 ? Math.floor(Math.max(0, state.balances.usaha) / avgDailyOut) : null;
 
       const rangeLabels = {
-        daily: 'Harian (14 hr)',
-        weekly: 'Mingguan',
-        monthly: 'Bulanan (Tahun ini)',
-        yearly: 'Tahunan (Semua)'
+        daily: 'Harian (7 hari terakhir)',
+        weekly: 'Mingguan (7 minggu terakhir)',
+        monthly: 'Bulanan (12 bulan terakhir)',
+        yearly: 'Tahunan (5 tahun terakhir)'
       };
 
       document.getElementById('kpiIn').textContent = rp(totalIn);
@@ -3626,7 +3626,7 @@
 
       const buckets = {};
       txs.forEach(t => {
-        if (t.pocket === 'hutang') return;
+        if (t.pocket !== 'usaha') return;
         const d = t.date || todayISO();
         let key = d;
         if (dashRange === 'weekly') key = getWeekKey(d);
