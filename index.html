@@ -517,12 +517,38 @@
       cursor: pointer;
     }
 
-    .settings-scroll {
+    #settingsSheet {
+      overflow: hidden;
+      max-height: 92dvh;
+      box-sizing: border-box;
+    }
+    #settingsSheet .settings-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-x: hidden;
       overflow-y: auto;
-      padding-bottom: 12px;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 2px 18px;
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+    #settingsSheet .settings-save-footer {
+      flex: 0 0 auto;
+      padding-top: 10px;
+      padding-bottom: max(2px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    #settingsSheet .settings-save-footer .btn-save {
+      width: 100%;
+      min-height: 48px;
+      font-size: 14px;
+      font-weight: 700;
+      display: block;
+      visibility: visible;
+      opacity: 1;
     }
     .settings-group {
       background: #F8FAFC;
@@ -2440,7 +2466,9 @@
           <button type="button" class="btn-danger-outline" onclick="resetDemo()">↺ Reset Semua Data ke Demo Awal</button>
         </div>
 
-        <button class="btn-save" style="width:100%;" onclick="saveSettings()">Simpan Pengaturan</button>
+      </div>
+      <div class="settings-save-footer">
+        <button type="button" class="btn-save" onclick="saveSettings()">Simpan Pengaturan</button>
       </div>
     </div>
   </div>
