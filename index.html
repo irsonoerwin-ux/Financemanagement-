@@ -434,13 +434,34 @@
       box-shadow: 0 -10px 40px rgba(0,0,0,0.2);
     }
     .bottom-sheet > * { flex-shrink: 0; }
-    .bottom-sheet .sheet-actions {
-      position: sticky;
-      bottom: 0;
-      z-index: 2;
-      padding: 10px 0 max(2px, env(safe-area-inset-bottom));
-      margin-top: 4px;
+    /* Quick transaction sheet: fixed action footer, independently scrollable form */
+    #sheet {
+      overflow: hidden;
+    }
+    #sheet .quick-sheet-content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 10px;
+    }
+    #sheet .sheet-actions {
+      position: relative;
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 8px;
+      z-index: 3;
+      padding: 10px 0 max(4px, env(safe-area-inset-bottom));
+      margin-top: 0;
       background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    #sheet .sheet-actions button {
+      min-height: 46px;
+      visibility: visible;
+      opacity: 1;
     }
     .bottom-sheet.open {
       transform: translateY(0);
@@ -2227,6 +2248,7 @@
         <h2 id="sheetTitle">Catat Transaksi Cepat</h2>
         <button class="btn-close" onclick="closeAllSheets()">✕</button>
       </div>
+      <div class="quick-sheet-content">
 
       <!-- 1. Pocket Segmented Pill -->
       <div class="pocket-tabs">
@@ -2295,9 +2317,11 @@
         <button class="key mult" onclick="clearAmount()">C</button>
       </div>
 
+      </div>
       <div class="sheet-actions">
         <button class="btn-save-more" onclick="saveTx(true)">Simpan &amp; Lagi</button>
         <button class="btn-save" id="btnSaveMain" onclick="saveTx(false)">Simpan Transaksi</button>
+      </div>
       </div>
     </div>
 
