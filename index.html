@@ -2781,8 +2781,6 @@
       applySettingsToConfig();
       const liquid = state.balances.usaha + state.balances.keluarga;
       const totDebt = totalDebt();
-      const sewaDebt = state.balances.debts.sewa || 0;
-
       document.getElementById('totalLiquid').textContent = rp(liquid);
       const businessCashBalance = document.getElementById('businessCashBalance');
       if (businessCashBalance) businessCashBalance.textContent = rp(state.balances.usaha);
@@ -2790,8 +2788,6 @@
       document.getElementById('balKeluarga').textContent = rp(state.balances.keluarga);
       document.getElementById('balHutang').textContent = rp(totDebt);
       renderDebtBreakdown();
-      document.getElementById('balSewa').textContent = rp(sewaDebt);
-      document.getElementById('sewaBadge').style.display = sewaDebt > 0 ? 'inline-block' : 'none';
       document.getElementById('balKeluargaSummary').textContent = rp(state.balances.keluarga);
       document.getElementById('balHutangSummary').textContent = rp(totDebt);
 
@@ -3085,6 +3081,16 @@
         return;
       }
 
+      if (managePocket === 'hutang') {
+        const otherType = manageType === 'out' ? 'in' : 'out';
+        const otherList = state.settings.categories.hutang[otherType];
+        if (otherList.includes(name)) {
+          showSnackbar('Kategori hutang sudah ada', false);
+          return;
+        }
+        otherList.push(name);
+        state.balances.debts[debtCategoryKey(name)] = 0;
+      }
       list.push(name);
       input.value = '';
       syncCategoriesToConfig();
@@ -3125,6 +3131,10 @@
 
     function deleteSubCategory(idx) {
       const list = state.settings.categories[managePocket][manageType];
+      if (list.length <= 1) {
+        showSnackbar('Minimal harus ada 1 sub-transaksi', false);
+        return;
+      }
       if (managePocket === 'hutang') {
         const category = list[idx];
         const balance = Number(state.balances.debts[debtCategoryKey(category)]) || 0;
@@ -3136,10 +3146,6 @@
         const otherIndex = other.indexOf(category);
         if (otherIndex >= 0) other.splice(otherIndex, 1);
         delete state.balances.debts[debtCategoryKey(category)];
-      }
-      if (list.length <= 1) {
-        showSnackbar('Minimal harus ada 1 sub-transaksi', false);
-        return;
       }
       list.splice(idx, 1);
       const cats = getActiveCategoryList();
