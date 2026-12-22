@@ -1148,6 +1148,21 @@
       align-items: center;
     }
 
+    .kpi-flow-card {
+      grid-column: 1 / -1;
+      margin-bottom: 0;
+      padding: 14px;
+      background: linear-gradient(145deg, rgba(15,23,42,.96), rgba(30,41,59,.94));
+      border-color: rgba(52,211,153,.28);
+      box-shadow: 0 12px 26px rgba(2,6,23,.22), inset 0 1px rgba(255,255,255,.07);
+    }
+    .flow-totals { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:2px 0 8px; }
+    .flow-totals div { min-width:0; }
+    .flow-totals span, .flow-totals small { display:block; color:#94A3B8; font-size:9px; }
+    .flow-totals strong { display:block; font-size:clamp(13px,3.5vw,17px); margin:3px 0; overflow-wrap:anywhere; }
+    .flow-totals small { color:#64748B; }
+    .kpi-flow-card .area-svg { height:156px; filter:drop-shadow(0 5px 4px rgba(0,0,0,.18)); }
+
     .kpi-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -2052,11 +2067,19 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card" style="border-color:rgba(52,211,153,0.38);">
-          <div class="kpi-label">Total Pemasukan</div>
-          <div class="kpi-val num" id="kpiIn" style="color:#34D399;">Rp 0</div>
-          <div class="kpi-sub" id="kpiInSub">Periode aktif</div>
-          <svg class="kpi-spark" id="sparkIn" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
+        <div class="holo-card kpi-flow-card">
+          <div class="holo-card-title">
+            <span>Arus Dana Dapur Kita</span>
+            <span style="font-size:9px;color:#94A3B8;">🟢 Pemasukan &nbsp; 🔴 Pengeluaran</span>
+          </div>
+          <div class="flow-totals">
+            <div><span>Total Pemasukan</span><strong class="num" id="kpiIn" style="color:#34D399;">Rp 0</strong><small id="kpiInSub">Periode aktif</small></div>
+            <div><span>Total Pengeluaran</span><strong class="num" id="kpiFlowOut" style="color:#FB7185;">Rp 0</strong><small id="kpiFlowRange">Periode aktif</small></div>
+          </div>
+          <div class="area-chart-wrap" id="dashAreaChartWrap">
+            <svg class="area-svg" id="dashAreaSvg" viewBox="0 0 320 140" preserveAspectRatio="none"></svg>
+            <div class="area-labels" id="dashAreaLabels"></div>
+          </div>
         </div>
         <div class="kpi-card" style="border-color:rgba(251,113,133,0.38);">
           <div class="kpi-label">Total Pengeluaran</div>
@@ -2075,17 +2098,6 @@
           <div class="kpi-val num" id="kpiDebt" style="color:#C4B5FD;">Rp 0</div>
           <div class="kpi-sub" id="kpiRunwaySub">Kas putar: —</div>
           <svg class="kpi-spark" id="sparkDebt" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
-        </div>
-      </div>
-
-      <div class="holo-card">
-        <div class="holo-card-title">
-          <span>Arus Kas (Gradient Area Chart)</span>
-          <span style="font-size:9px; color:#64748B;">🟢 Masuk &nbsp; 🔴 Keluar</span>
-        </div>
-        <div class="area-chart-wrap" id="dashAreaChartWrap">
-          <svg class="area-svg" id="dashAreaSvg" viewBox="0 0 320 140" preserveAspectRatio="none"></svg>
-          <div class="area-labels" id="dashAreaLabels"></div>
         </div>
       </div>
 
@@ -3524,6 +3536,8 @@
       document.getElementById('kpiIn').textContent = rp(totalIn);
       document.getElementById('kpiInSub').textContent = rangeLabels[dashRange];
 
+      document.getElementById('kpiFlowOut').textContent = rp(totalOut);
+      document.getElementById('kpiFlowRange').textContent = rangeLabels[dashRange];
       document.getElementById('kpiOut').textContent = rp(totalOut);
       document.getElementById('kpiRatioSub').textContent = `Rasio ${ratio}% (${ratio <= 75 ? 'Aman' : ratio <= 95 ? 'Pantau' : 'Tinggi'})`;
 
@@ -3682,6 +3696,8 @@
             </linearGradient>
           </defs>
           ${gridLines}
+          ${areaOut ? `<path d="${areaOut}" transform="translate(0 5)" fill="#9F1239" opacity="0.62"/>` : ''}
+          ${areaIn ? `<path d="${areaIn}" transform="translate(0 5)" fill="#047857" opacity="0.68"/>` : ''}
           ${areaOut ? `<path d="${areaOut}" fill="url(#areaGradOut)"/>` : ''}
           ${areaIn ? `<path d="${areaIn}" fill="url(#areaGradIn)"/>` : ''}
           <path d="${pathOut}" fill="none" stroke="#FB7185" stroke-width="2.2" stroke-linecap="round"/>
