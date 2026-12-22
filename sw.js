@@ -1,4 +1,4 @@
-const CACHE_NAME = "keuangan-dapur-kita-v2";
+const CACHE_NAME = "keuangan-dapur-kita-v3";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", event => {
