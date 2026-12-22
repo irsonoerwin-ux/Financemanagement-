@@ -2356,12 +2356,14 @@
               <input type="number" id="setBalKeluarga" class="form-input num" value="1850000" />
             </div>
           </div>
+          <button type="button" class="btn-save" style="width:100%;margin-top:10px;" onclick="saveSettingsSection('saldo')">Simpan Saldo Awal Kas</button>
         </div>
 
         <div class="settings-group">
           <div class="settings-group-title">Hutang Awal per Kategori (Tidak Masuk Catatan Hari Ini)</div>
           <div id="initialDebtFields"></div>
           <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">Ubah nominal di sini untuk menyesuaikan saldo dasar. Tidak membuat transaksi harian.</div>
+          <button type="button" class="btn-save" style="width:100%;margin-top:10px;" onclick="saveSettingsSection('hutang')">Simpan Hutang Awal per Kategori</button>
         </div>
 
         <div class="settings-group">
@@ -2376,7 +2378,7 @@
               <input type="number" id="setSewaDueDay" class="form-input num" min="1" max="28" value="1" />
             </div>
           </div>
-          
+          <button type="button" class="btn-save" style="width:100%;margin-top:10px;" onclick="saveSettingsSection('sewa')">Simpan Kewajiban Sewa</button>
         </div>
 
         <div class="settings-group">
@@ -2391,6 +2393,7 @@
               <input type="number" id="setDefaultWifi" class="form-input num" value="300000" />
             </div>
           </div>
+          <button type="button" class="btn-save" style="width:100%;margin-top:10px;" onclick="saveSettingsSection('rutin')">Simpan Nominal Rutin</button>
         </div>
 
         <div class="settings-group">
@@ -2466,9 +2469,6 @@
           <button type="button" class="btn-danger-outline" onclick="resetDemo()">↺ Reset Semua Data ke Demo Awal</button>
         </div>
 
-      </div>
-      <div class="settings-save-footer">
-        <button type="button" class="btn-save" onclick="saveSettings()">Simpan Pengaturan</button>
       </div>
     </div>
   </div>
@@ -2918,38 +2918,34 @@
       document.getElementById('settingsSheet').classList.remove('open');
     }
 
-    function saveSettings() {
-      const usahaName = document.getElementById('setUsahaName').value.trim() || 'Dapur Kita';
-      const keluargaName = document.getElementById('setKeluargaName').value.trim() || 'Keluarga';
-      const balUsaha = parseInt(document.getElementById('setBalUsaha').value || '0', 10);
-      const balKeluarga = parseInt(document.getElementById('setBalKeluarga').value || '0', 10);
-      const nextDebtBalances = {};
-      document.querySelectorAll('.initial-debt-input').forEach(input => {
-        nextDebtBalances[input.dataset.debtKey] = Math.max(0, Number.parseInt(input.value || '0', 10) || 0);
-      });
-      const sewaMonthly = Math.max(0, parseInt(document.getElementById('setSewaMonthly').value || '0', 10));
-      const sewaDueDay = Math.min(28, Math.max(1, parseInt(document.getElementById('setSewaDueDay').value || '1', 10)));
-      const defaultGaji = Math.max(0, parseInt(document.getElementById('setDefaultGaji').value || '0', 10));
-      const defaultWifi = Math.max(0, parseInt(document.getElementById('setDefaultWifi').value || '0', 10));
-      const softWarning = document.getElementById('setSoftWarning').checked;
-
-      state.balances.usaha = balUsaha;
-      state.balances.keluarga = balKeluarga;
-      state.balances.debts = { ...state.balances.debts, ...nextDebtBalances };
-      state.settings = {
-        ...state.settings,
-        usahaName,
-        keluargaName,
-        sewaMonthly,
-        sewaDueDay,
-        defaultGaji,
-        defaultWifi,
-        softWarning
-      };
+    function saveSettingsSection(section) {
+      if (section === 'saldo') {
+        state.balances.usaha = Math.max(0, parseInt(document.getElementById('setBalUsaha').value || '0', 10) || 0);
+        state.balances.keluarga = Math.max(0, parseInt(document.getElementById('setBalKeluarga').value || '0', 10) || 0);
+      } else if (section === 'hutang') {
+        const nextDebtBalances = {};
+        document.querySelectorAll('.initial-debt-input').forEach(input => {
+          nextDebtBalances[input.dataset.debtKey] = Math.max(0, parseInt(input.value || '0', 10) || 0);
+        });
+        state.balances.debts = { ...state.balances.debts, ...nextDebtBalances };
+      } else if (section === 'sewa') {
+        state.settings.sewaMonthly = Math.max(0, parseInt(document.getElementById('setSewaMonthly').value || '0', 10) || 0);
+        state.settings.sewaDueDay = Math.min(28, Math.max(1, parseInt(document.getElementById('setSewaDueDay').value || '1', 10) || 1));
+      } else if (section === 'rutin') {
+        state.settings.defaultGaji = Math.max(0, parseInt(document.getElementById('setDefaultGaji').value || '0', 10) || 0);
+        state.settings.defaultWifi = Math.max(0, parseInt(document.getElementById('setDefaultWifi').value || '0', 10) || 0);
+      } else {
+        return;
+      }
       persistState();
       renderDashboard();
-      closeAllSheets();
-      showSnackbar('Pengaturan & saldo awal tersimpan', false);
+      const messages = {
+        saldo: 'Saldo awal kas berhasil disimpan',
+        hutang: 'Hutang awal per kategori berhasil disimpan',
+        sewa: 'Pengaturan kewajiban sewa berhasil disimpan',
+        rutin: 'Nominal rutin berhasil disimpan'
+      };
+      showSnackbar(messages[section], false);
     }
 
     function startRealData() {
