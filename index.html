@@ -1844,6 +1844,117 @@
       }
     }
 
+
+    /* ========== MOBILE VISUAL CONSISTENCY ========== */
+    @media (max-width: 600px) {
+      :root {
+        --mobile-card-radius: 16px;
+        --mobile-card-gap: 10px;
+      }
+
+      .app-header {
+        box-sizing: border-box;
+      }
+
+      .holo-header {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .holo-header h1,
+      .holo-header h2,
+      .holo-header p {
+        overflow-wrap: anywhere;
+      }
+
+      .range-pills {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+
+      .range-pill {
+        flex: 1 1 0;
+        min-width: 0;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .kpi-grid {
+        width: 100%;
+        box-sizing: border-box;
+        align-items: stretch;
+      }
+
+      .kpi-card,
+      .holo-card {
+        box-sizing: border-box;
+        min-width: 0;
+        border-radius: var(--mobile-card-radius);
+      }
+
+      .holo-card {
+        margin-bottom: var(--mobile-card-gap);
+      }
+
+      .holo-card-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-width: 0;
+      }
+
+      .holo-card-title > * {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .bottom-nav {
+        box-sizing: border-box;
+        border-top: 1px solid rgba(148, 163, 184, 0.16);
+        background: rgba(10, 18, 32, 0.96);
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+      }
+
+      .nav-btn {
+        border-radius: 12px;
+        transition: background-color 160ms ease, color 160ms ease;
+      }
+
+      .nav-btn.active {
+        background: rgba(45, 212, 191, 0.10);
+      }
+
+      .fab-add {
+        box-shadow: 0 8px 24px rgba(20, 184, 166, 0.24);
+      }
+
+      button,
+      .nav-btn,
+      .fab-add {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button:focus-visible,
+      .nav-btn:focus-visible,
+      .fab-add:focus-visible {
+        outline: 2px solid #5EEAD4;
+        outline-offset: 2px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      :root {
+        --mobile-card-gap: 8px;
+      }
+
+      .holo-card-title {
+        gap: 6px;
+      }
+    }
+
 </style>
 </head>
 <body>
