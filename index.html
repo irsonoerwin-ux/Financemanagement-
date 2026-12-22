@@ -436,7 +436,8 @@
     .bottom-sheet > * { flex-shrink: 0; }
     /* Quick transaction sheet: reserve a dedicated, viewport-pinned action area. */
     #sheet {
-      position: absolute;
+      position: fixed;
+      top: 0;
       left: 0;
       right: 0;
       bottom: 0;
@@ -449,6 +450,7 @@
       flex-direction: column;
       overflow: hidden;
       padding-bottom: max(12px, env(safe-area-inset-bottom));
+      z-index: 200;
     }
     #sheet .quick-sheet-content {
       flex: 1 1 auto;
