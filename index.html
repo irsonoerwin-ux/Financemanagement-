@@ -2691,30 +2691,53 @@
       } catch (e) {}
     }
 
-    // Cek akumulasi tagihan Sewa Tempat bulanan otomatis saat jatuh tempo terlewati
+    // Akumulasikan semua tagihan sewa yang sudah melewati jatuh tempo.
+    // lastSewaBilledMonth menjadi penanda terakhir agar tiap bulan hanya ditagihkan sekali.
     function checkAutoSewaBilling() {
       const s = state.settings;
-      if (!s.sewaMonthly || s.sewaMonthly <= 0) return;
+      const monthlyRent = Number(s.sewaMonthly) || 0;
+      if (monthlyRent <= 0) return;
 
       const now = new Date();
-      const thisMonth = currentMonthKey();
-      const dueDay = Math.min(28, Math.max(1, s.sewaDueDay || 1));
+      const currentMonth = currentMonthKey();
+      const dueDay = Math.min(28, Math.max(1, Number(s.sewaDueDay) || 1));
+      const lastBilled = /^\d{4}-\d{2}$/.test(s.lastSewaBilledMonth || '')
+        ? s.lastSewaBilledMonth
+        : currentMonth;
 
-      if (s.lastSewaBilledMonth < thisMonth && now.getDate() >= dueDay) {
-        state.balances.debts.sewa = (state.balances.debts.sewa || 0) + s.sewaMonthly;
-        state.settings.lastSewaBilledMonth = thisMonth;
+      // Tagihan bulan berjalan baru jatuh tempo setelah tanggal yang ditentukan.
+      if (currentMonth <= lastBilled || now.getDate() < dueDay) return;
+
+      const [lastYear, lastMonth] = lastBilled.split('-').map(Number);
+      const cursor = new Date(Date.UTC(lastYear, lastMonth, 1));
+      const dueMonths = [];
+
+      while (dueMonths.length < 1200) {
+        const monthKey = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, '0')}`;
+        if (monthKey > currentMonth) break;
+        dueMonths.push(monthKey);
+        cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+      }
+
+      if (!dueMonths.length) return;
+
+      const transactionTime = nowTime();
+      dueMonths.forEach((monthKey, index) => {
+        state.balances.debts.sewa = (state.balances.debts.sewa || 0) + monthlyRent;
         state.transactions.unshift({
-          id: Date.now(),
+          id: Date.now() + index,
           pocket: 'hutang',
           type: 'in',
           category: 'Sewa Tempat',
-          amount: s.sewaMonthly,
-          note: `Tagihan otomatis ${formatMonthID(thisMonth)}`,
-          date: todayISO(),
-          time: nowTime()
+          amount: monthlyRent,
+          note: `Tagihan otomatis ${formatMonthID(monthKey)}`,
+          date: `${monthKey}-${String(dueDay).padStart(2, '0')}`,
+          time: transactionTime
         });
-        persistState();
-      }
+      });
+
+      state.settings.lastSewaBilledMonth = dueMonths[dueMonths.length - 1];
+      persistState();
     }
 
     const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
