@@ -434,41 +434,48 @@
       box-shadow: 0 -10px 40px rgba(0,0,0,0.2);
     }
     .bottom-sheet > * { flex-shrink: 0; }
-    /* Quick transaction sheet: fixed action footer, independently scrollable form */
+    /* Quick transaction sheet: reserve a dedicated, viewport-pinned action area. */
     #sheet {
-      /* Grid rows keep the save footer outside the independently scrolling form. */
-      height: 92vh;
-      height: 92dvh;
-      max-height: 92vh;
-      max-height: 92dvh;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100vh;
+      max-height: 100dvh;
       box-sizing: border-box;
-      display: grid;
-      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
     }
     #sheet .quick-sheet-content {
+      flex: 1 1 auto;
       min-height: 0;
       overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
-      padding-bottom: 10px;
+      padding-bottom: 88px;
     }
     #sheet .sheet-actions {
-      position: sticky;
-      bottom: 0;
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: max(12px, env(safe-area-inset-bottom));
       flex: none;
       display: grid;
       grid-template-columns: 1fr 1.4fr;
       gap: 8px;
-      z-index: 5;
-      padding: 10px 0 max(8px, env(safe-area-inset-bottom));
+      z-index: 10;
+      padding: 10px 0;
       margin: 0;
       background: var(--surface);
       border-top: 1px solid var(--border);
     }
     #sheet .sheet-actions button {
-      min-height: 46px;
+      min-height: 48px;
       visibility: visible;
       opacity: 1;
     }
