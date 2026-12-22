@@ -2692,10 +2692,10 @@
     }
 
     function debtCategoryKey(categoryName) {
-      const name = String(categoryName || '').trim().toLowerCase();
-      if (name.includes('gofood')) return 'gofood';
-      if (name.includes('grabfood')) return 'grabfood';
-      if (name.includes('sewa')) return 'sewa';
+      const name = String(categoryName || '').trim().toLowerCase().replace(/^pinjaman\\s+/, '');
+      if (name === 'gofood') return 'gofood';
+      if (name === 'grabfood') return 'grabfood';
+      if (name === 'sewa tempat') return 'sewa';
       return 'debt_' + name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     }
 
@@ -3084,8 +3084,8 @@
       if (managePocket === 'hutang') {
         const otherType = manageType === 'out' ? 'in' : 'out';
         const otherList = state.settings.categories.hutang[otherType];
-        if (otherList.includes(name)) {
-          showSnackbar('Kategori hutang sudah ada', false);
+        if (otherList.includes(name) || Object.prototype.hasOwnProperty.call(state.balances.debts, debtCategoryKey(name))) {
+          showSnackbar('Nama atau kode kategori hutang sudah digunakan', false);
           return;
         }
         otherList.push(name);
@@ -3110,7 +3110,7 @@
       const oldName = list[idx];
       if (managePocket === 'hutang') {
         const oldKey = debtCategoryKey(oldName), newKey = debtCategoryKey(name);
-        if (newKey !== oldKey && (Number(state.balances.debts[newKey]) || 0) > 0) {
+        if (newKey !== oldKey && Object.prototype.hasOwnProperty.call(state.balances.debts, newKey)) {
           showSnackbar('Nama kategori sudah digunakan kategori hutang lain', false);
           renderManageCategories(); return;
         }
