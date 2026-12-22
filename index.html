@@ -1163,6 +1163,40 @@
     .flow-totals small { color:#64748B; }
     .kpi-flow-card .area-svg { height:156px; filter:drop-shadow(0 5px 4px rgba(0,0,0,.18)); }
 
+    .business-cash-card {
+      background: linear-gradient(135deg, #064E3B 0%, #047857 58%, #059669 100%);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin: 14px 0 12px;
+      color: #FFFFFF;
+      box-shadow: 0 10px 24px rgba(4, 120, 87, 0.18);
+    }
+    .business-cash-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #D1FAE5;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .business-cash-card-value {
+      margin-top: 8px;
+      font-size: 25px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+      overflow-wrap: anywhere;
+    }
+    .business-cash-card-note {
+      margin-top: 5px;
+      color: #A7F3D0;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
     .kpi-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -2059,6 +2093,15 @@
         <span class="holo-badge"><span class="holo-dot"></span>Holo View</span>
       </div>
 
+      <div class="business-cash-card" aria-live="polite">
+        <div class="business-cash-card-head">
+          <span>Saldo Kas Usaha</span>
+          <span aria-hidden="true">● Dapur Kita</span>
+        </div>
+        <div class="business-cash-card-value num" id="businessCashBalance">Rp 0</div>
+        <div class="business-cash-card-note">Gabungan kas usaha yang tercatat • Tunai, rekening &amp; QRIS diterima</div>
+      </div>
+
       <div class="range-pills">
         <button class="range-pill active" data-range="daily" onclick="setDashRange('daily')">Harian</button>
         <button class="range-pill" data-range="weekly" onclick="setDashRange('weekly')">Mingguan</button>
@@ -2677,6 +2720,8 @@
       const sewaDebt = state.balances.debts.sewa || 0;
 
       document.getElementById('totalLiquid').textContent = rp(liquid);
+      const businessCashBalance = document.getElementById('businessCashBalance');
+      if (businessCashBalance) businessCashBalance.textContent = rp(state.balances.usaha);
       document.getElementById('balUsaha').textContent = rp(state.balances.usaha);
       document.getElementById('balKeluarga').textContent = rp(state.balances.keluarga);
       document.getElementById('balHutang').textContent = rp(totDebt);
