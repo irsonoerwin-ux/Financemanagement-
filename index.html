@@ -1356,6 +1356,113 @@
   
 
 
+    /* ========== MOBILE CHART READABILITY ========== */
+    @media (max-width: 600px) {
+      .area-chart-wrap {
+        width: 100%;
+        min-width: 0;
+        margin-top: 10px;
+        overflow: hidden;
+      }
+
+      .area-svg {
+        width: 100%;
+        height: clamp(158px, 48vw, 190px);
+        min-height: 158px;
+        overflow: hidden;
+      }
+
+      .area-labels {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 2px;
+        width: 100%;
+        margin-top: 8px;
+        font-size: 8px;
+        line-height: 1.25;
+        text-align: center;
+      }
+
+      .area-labels span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        text-align: center;
+      }
+
+      .holo-card-title {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        line-height: 1.4;
+      }
+
+      .holo-card-title > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .donut-wrap {
+        width: 100%;
+        min-width: 0;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .donut-ring {
+        width: clamp(88px, 27vw, 104px);
+        height: clamp(88px, 27vw, 104px);
+      }
+
+      .donut-hole {
+        width: 64%;
+        height: 64%;
+      }
+
+      .legend-list {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .bar-chart {
+        gap: 4px;
+        height: 124px;
+      }
+
+      .bar-pair {
+        gap: 2px;
+      }
+
+      .bar {
+        width: clamp(5px, 1.8vw, 8px);
+      }
+
+      .bar-label {
+        max-width: 100%;
+        font-size: 8px;
+        overflow-wrap: anywhere;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .area-svg {
+        height: 158px;
+      }
+
+      .area-labels {
+        font-size: 7px;
+        gap: 1px;
+      }
+
+      .donut-wrap {
+        gap: 8px;
+      }
+
+      .bar-chart {
+        gap: 2px;
+      }
+    }
+
     /* ========== MOBILE KPI CARD PROPORTIONS ========== */
     @media (max-width: 600px) {
       .kpi-grid {
