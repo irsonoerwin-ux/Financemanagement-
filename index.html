@@ -436,11 +436,19 @@
     .bottom-sheet > * { flex-shrink: 0; }
     /* Quick transaction sheet: fixed action footer, independently scrollable form */
     #sheet {
+      /* Give the flex layout a definite viewport height so the action footer
+         remains inside the visible bottom sheet on mobile browsers. */
+      height: 92vh;
+      height: 92dvh;
+      max-height: 92vh;
+      max-height: 92dvh;
+      box-sizing: border-box;
       overflow: hidden;
     }
     #sheet .quick-sheet-content {
-      flex: 1 1 auto;
+      flex: 1 1 0;
       min-height: 0;
+      overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
