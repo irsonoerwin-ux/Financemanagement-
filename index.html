@@ -2705,8 +2705,14 @@
         ? s.lastSewaBilledMonth
         : currentMonth;
 
-      // Tagihan bulan berjalan baru jatuh tempo setelah tanggal yang ditentukan.
-      if (currentMonth <= lastBilled || now.getDate() < dueDay) return;
+      // Bulan-bulan sebelumnya selalu sudah jatuh tempo; bulan berjalan menunggu tanggal jatuh tempo.
+      const billingThroughMonth = now.getDate() >= dueDay
+        ? currentMonth
+        : (() => {
+            const previousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            return `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`;
+          })();
+      if (billingThroughMonth <= lastBilled) return;
 
       const [lastYear, lastMonth] = lastBilled.split('-').map(Number);
       const cursor = new Date(Date.UTC(lastYear, lastMonth, 1));
@@ -2714,7 +2720,7 @@
 
       while (dueMonths.length < 1200) {
         const monthKey = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, '0')}`;
-        if (monthKey > currentMonth) break;
+        if (monthKey > billingThroughMonth) break;
         dueMonths.push(monthKey);
         cursor.setUTCMonth(cursor.getUTCMonth() + 1);
       }
