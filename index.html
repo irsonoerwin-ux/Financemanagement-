@@ -2330,17 +2330,9 @@
         </div>
 
         <div class="settings-group">
-          <div class="settings-group-title">Saldo Pinjaman Modal per Platform</div>
-          <div class="form-row-2">
-            <div class="form-field">
-              <label for="setDebtGrab">GrabFood (Rp)</label>
-              <input type="number" id="setDebtGrab" class="form-input num" value="3500000" />
-            </div>
-            <div class="form-field">
-              <label for="setDebtGo">GoFood (Rp)</label>
-              <input type="number" id="setDebtGo" class="form-input num" value="3000000" />
-            </div>
-          </div>
+          <div class="settings-group-title">Hutang Awal per Kategori (Tidak Masuk Catatan Hari Ini)</div>
+          <div id="initialDebtFields"></div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">Ubah nominal di sini untuk menyesuaikan saldo dasar. Tidak membuat transaksi harian.</div>
         </div>
 
         <div class="settings-group">
@@ -2355,10 +2347,7 @@
               <input type="number" id="setSewaDueDay" class="form-input num" min="1" max="28" value="1" />
             </div>
           </div>
-          <div class="form-field">
-            <label for="setDebtSewa">Saldo Tunggakan Sewa Saat Ini (Rp)</label>
-            <input type="number" id="setDebtSewa" class="form-input num" value="0" />
-          </div>
+          
         </div>
 
         <div class="settings-group">
@@ -2699,8 +2688,48 @@
     const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
     function totalDebt() {
-      const d = state.balances.debts;
-      return (d.grabfood || 0) + (d.gofood || 0) + (d.sewa || 0);
+      return Object.values(state.balances.debts || {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
+    }
+
+    function debtCategoryKey(categoryName) {
+      const name = String(categoryName || '').trim().toLowerCase();
+      if (name.includes('gofood')) return 'gofood';
+      if (name.includes('grabfood')) return 'grabfood';
+      if (name.includes('sewa')) return 'sewa';
+      return 'debt_' + name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    }
+
+    function renderInitialDebtFields() {
+      const wrap = document.getElementById('initialDebtFields');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      (state.settings.categories.hutang.out || []).forEach(category => {
+        const field = document.createElement('div');
+        field.className = 'form-field';
+        const label = document.createElement('label');
+        label.textContent = category + ' (Rp)';
+        const input = document.createElement('input');
+        input.type = 'number'; input.min = '0';
+        input.className = 'form-input num initial-debt-input';
+        input.dataset.debtKey = debtCategoryKey(category);
+        input.value = Number(state.balances.debts[input.dataset.debtKey]) || 0;
+        field.append(label, input); wrap.appendChild(field);
+      });
+    }
+
+    function renderDebtBreakdown() {
+      const wrap = document.querySelector('.debt-breakdown');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      (state.settings.categories.hutang.out || []).forEach(category => {
+        const row = document.createElement('div');
+        const label = document.createElement('span');
+        label.textContent = category.replace(/^Pinjaman /i, '');
+        const amount = document.createElement('strong');
+        amount.className = 'num';
+        amount.textContent = rp(Number(state.balances.debts[debtCategoryKey(category)]) || 0);
+        row.append(label, amount); wrap.appendChild(row);
+      });
     }
 
     function syncCategoriesToConfig() {
@@ -2760,8 +2789,7 @@
       document.getElementById('balUsaha').textContent = rp(state.balances.usaha);
       document.getElementById('balKeluarga').textContent = rp(state.balances.keluarga);
       document.getElementById('balHutang').textContent = rp(totDebt);
-      document.getElementById('balGrabFood').textContent = rp(state.balances.debts.grabfood || 0);
-      document.getElementById('balGoFood').textContent = rp(state.balances.debts.gofood || 0);
+      renderDebtBreakdown();
       document.getElementById('balSewa').textContent = rp(sewaDebt);
       document.getElementById('sewaBadge').style.display = sewaDebt > 0 ? 'inline-block' : 'none';
       document.getElementById('balKeluargaSummary').textContent = rp(state.balances.keluarga);
@@ -2843,17 +2871,16 @@
       document.getElementById('setKeluargaName').value = s.keluargaName;
       document.getElementById('setBalUsaha').value = state.balances.usaha || 0;
       document.getElementById('setBalKeluarga').value = state.balances.keluarga || 0;
-      document.getElementById('setDebtGrab').value = state.balances.debts.grabfood || 0;
-      document.getElementById('setDebtGo').value = state.balances.debts.gofood || 0;
+      renderInitialDebtFields();
       document.getElementById('setSewaMonthly').value = s.sewaMonthly || 0;
       document.getElementById('setSewaDueDay').value = s.sewaDueDay || 1;
-      document.getElementById('setDebtSewa').value = state.balances.debts.sewa || 0;
       document.getElementById('setDefaultGaji').value = s.defaultGaji || 0;
       document.getElementById('setDefaultWifi').value = s.defaultWifi || 0;
       document.getElementById('setSoftWarning').checked = s.softWarning;
       renderManagePresets();
       updateNewPresetCategoryOptions();
       renderManageCategories();
+      renderInitialDebtFields();
       document.getElementById('backdrop').classList.add('open');
       document.getElementById('settingsSheet').classList.add('open');
     }
@@ -2869,9 +2896,10 @@
       const keluargaName = document.getElementById('setKeluargaName').value.trim() || 'Keluarga';
       const balUsaha = parseInt(document.getElementById('setBalUsaha').value || '0', 10);
       const balKeluarga = parseInt(document.getElementById('setBalKeluarga').value || '0', 10);
-      const grabDebt = Math.max(0, parseInt(document.getElementById('setDebtGrab').value || '0', 10));
-      const goDebt = Math.max(0, parseInt(document.getElementById('setDebtGo').value || '0', 10));
-      const sewaDebt = Math.max(0, parseInt(document.getElementById('setDebtSewa').value || '0', 10));
+      const nextDebtBalances = {};
+      document.querySelectorAll('.initial-debt-input').forEach(input => {
+        nextDebtBalances[input.dataset.debtKey] = Math.max(0, Number.parseInt(input.value || '0', 10) || 0);
+      });
       const sewaMonthly = Math.max(0, parseInt(document.getElementById('setSewaMonthly').value || '0', 10));
       const sewaDueDay = Math.min(28, Math.max(1, parseInt(document.getElementById('setSewaDueDay').value || '1', 10)));
       const defaultGaji = Math.max(0, parseInt(document.getElementById('setDefaultGaji').value || '0', 10));
@@ -2880,9 +2908,7 @@
 
       state.balances.usaha = balUsaha;
       state.balances.keluarga = balKeluarga;
-      state.balances.debts.grabfood = grabDebt;
-      state.balances.debts.gofood = goDebt;
-      state.balances.debts.sewa = sewaDebt;
+      state.balances.debts = { ...state.balances.debts, ...nextDebtBalances };
       state.settings = {
         ...state.settings,
         usahaName,
@@ -2902,13 +2928,14 @@
     function startRealData() {
       const balUsaha = parseInt(document.getElementById('setBalUsaha').value || '0', 10);
       const balKeluarga = parseInt(document.getElementById('setBalKeluarga').value || '0', 10);
-      const grabDebt = Math.max(0, parseInt(document.getElementById('setDebtGrab').value || '0', 10));
-      const goDebt = Math.max(0, parseInt(document.getElementById('setDebtGo').value || '0', 10));
-      const sewaDebt = Math.max(0, parseInt(document.getElementById('setDebtSewa').value || '0', 10));
+      const nextDebtBalances = {};
+      document.querySelectorAll('.initial-debt-input').forEach(input => {
+        nextDebtBalances[input.dataset.debtKey] = Math.max(0, Number.parseInt(input.value || '0', 10) || 0);
+      });
 
       state.balances.usaha = balUsaha;
       state.balances.keluarga = balKeluarga;
-      state.balances.debts = { grabfood: grabDebt, gofood: goDebt, sewa: sewaDebt };
+      state.balances.debts = { ...state.balances.debts, ...nextDebtBalances };
       state.transactions = [];
       state.settings.lastSewaBilledMonth = currentMonthKey();
       lastUndoBatch = null;
@@ -3074,6 +3101,22 @@
         renderManageCategories();
         return;
       }
+      const oldName = list[idx];
+      if (managePocket === 'hutang') {
+        const oldKey = debtCategoryKey(oldName), newKey = debtCategoryKey(name);
+        if (newKey !== oldKey && (Number(state.balances.debts[newKey]) || 0) > 0) {
+          showSnackbar('Nama kategori sudah digunakan kategori hutang lain', false);
+          renderManageCategories(); return;
+        }
+        if (newKey !== oldKey) {
+          state.balances.debts[newKey] = Number(state.balances.debts[oldKey]) || 0;
+          delete state.balances.debts[oldKey];
+          state.transactions.forEach(tx => { if (tx.pocket === 'hutang' && tx.category === oldName) tx.category = name; });
+          const other = state.settings.categories.hutang[manageType === 'out' ? 'in' : 'out'];
+          const otherIndex = other.indexOf(oldName);
+          if (otherIndex >= 0) other[otherIndex] = name;
+        }
+      }
       list[idx] = name;
       syncCategoriesToConfig();
       persistState();
@@ -3082,6 +3125,18 @@
 
     function deleteSubCategory(idx) {
       const list = state.settings.categories[managePocket][manageType];
+      if (managePocket === 'hutang') {
+        const category = list[idx];
+        const balance = Number(state.balances.debts[debtCategoryKey(category)]) || 0;
+        if (balance > 0) {
+          showSnackbar('Kategori tidak bisa dihapus karena saldo hutang belum lunas', false);
+          return;
+        }
+        const other = state.settings.categories.hutang[manageType === 'out' ? 'in' : 'out'];
+        const otherIndex = other.indexOf(category);
+        if (otherIndex >= 0) other.splice(otherIndex, 1);
+        delete state.balances.debts[debtCategoryKey(category)];
+      }
       if (list.length <= 1) {
         showSnackbar('Minimal harus ada 1 sub-transaksi', false);
         return;
@@ -3179,12 +3234,7 @@
       return CONFIG[currentPocket][currentType] || CONFIG[currentPocket].out;
     }
 
-    function getDebtPlatformKey(categoryName) {
-      const lower = (categoryName || '').toLowerCase();
-      if (lower.includes('go')) return 'gofood';
-      if (lower.includes('sewa')) return 'sewa';
-      return 'grabfood';
-    }
+    function getDebtPlatformKey(categoryName) { return debtCategoryKey(categoryName); }
 
     function updateDebtHint() {
       const hint = document.getElementById('debtHint');
@@ -3809,11 +3859,10 @@
       // Porsi Hutang Progress Bars
       const debtWrap = document.getElementById('dashDebtBars');
       debtWrap.innerHTML = '';
-      const debts = [
-        { name: 'GrabFood', val: state.balances.debts.grabfood || 0 },
-        { name: 'GoFood', val: state.balances.debts.gofood || 0 },
-        { name: 'Sewa Tempat', val: state.balances.debts.sewa || 0 }
-      ];
+      const debts = (state.settings.categories.hutang.out || []).map(name => ({
+        name: name.replace(/^Pinjaman /i, ''),
+        val: Number(state.balances.debts[debtCategoryKey(name)]) || 0
+      }));
       debts.forEach(d => {
         const pct = totDebt > 0 ? Math.round((d.val / totDebt) * 100) : 0;
         const row = document.createElement('div');
