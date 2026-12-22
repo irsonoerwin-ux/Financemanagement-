@@ -518,9 +518,21 @@
     }
 
     #settingsSheet {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100vh;
+      max-height: 100dvh;
+      border-radius: 0;
+      padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
       overflow: hidden;
-      max-height: 92dvh;
       box-sizing: border-box;
+      z-index: 220;
+    }
+    #settingsSheet .sheet-handle {
+      display: none;
     }
     #settingsSheet .settings-scroll {
       flex: 1 1 auto;
