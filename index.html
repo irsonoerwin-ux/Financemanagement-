@@ -2565,10 +2565,57 @@ body.authenticated #authGate{display:none}
       cloudReady=false;cloudUser=null;if(cloudChannel){await cloudClient.removeChannel(cloudChannel);cloudChannel=null;}
       await cloudClient.auth.signOut();document.body.classList.remove('authenticated');setAuthMessage('Anda sudah keluar.',false);
     }
+
+    function showPasswordRecoveryForm(){
+      const form=document.getElementById('authForm');
+      form.innerHTML=`<h2>Buat Password Baru</h2>
+        <p>Tautan pemulihan terverifikasi. Masukkan password baru untuk akun admin Anda.</p>
+        <label for="newAdminPassword">Password baru</label>
+        <input id="newAdminPassword" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="confirmAdminPassword">Ulangi password baru</label>
+        <input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="8" required>
+        <button id="saveNewPassword" type="submit">Simpan Password Baru</button>
+        <div id="authMessage" role="status" aria-live="polite"></div>`;
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const password=document.getElementById('newAdminPassword').value;
+        const confirm=document.getElementById('confirmAdminPassword').value;
+        const button=document.getElementById('saveNewPassword');
+        if(password.length<8){setAuthMessage('Password minimal 8 karakter.');return;}
+        if(password!==confirm){setAuthMessage('Konfirmasi password tidak sama.');return;}
+        button.disabled=true;button.textContent='Menyimpan…';
+        try{
+          const {error}=await cloudClient.auth.updateUser({password});
+          if(error)throw error;
+          setAuthMessage('Password berhasil diperbarui. Silakan masuk menggunakan password baru.',false);
+          await cloudClient.auth.signOut();
+          form.onsubmit=loginAdmin;
+          form.innerHTML=`<h2>Keuangan Dapur Kita</h2>
+            <p>Password berhasil diperbarui. Silakan login dengan akun admin.</p>
+            <label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" required>
+            <label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" required>
+            <button id="authSubmit" type="submit">Masuk</button><div id="authMessage" role="status" aria-live="polite"></div>`;
+          form.addEventListener('submit',loginAdmin);
+        }catch(error){setAuthMessage('Gagal memperbarui password: '+(error.message||'Coba minta tautan pemulihan baru.'));button.disabled=false;button.textContent='Simpan Password Baru';}
+      };
+    }
+
     async function initializeAdminAuth(){
-      document.getElementById('authForm').addEventListener('submit',loginAdmin);
-      const {data,error}=await cloudClient.auth.getSession();if(error){setAuthMessage('Tidak dapat memeriksa sesi: '+error.message);return;}
-      if(data.session)await activateAdminSession(data.session);
+      const form=document.getElementById('authForm');
+      form.addEventListener('submit',loginAdmin);
+      cloudClient.auth.onAuthStateChange((event,session)=>{
+        if(event==='PASSWORD_RECOVERY'){showPasswordRecoveryForm();return;}
+        if(event==='SIGNED_OUT'){cloudReady=false;cloudUser=null;document.body.classList.remove('authenticated');}
+      });
+      const {data,error}=await cloudClient.auth.getSession();
+      if(error){setAuthMessage('Tidak dapat memeriksa sesi: '+error.message);return;}
+      if(data.session){
+        const hash=window.location.hash||'';
+        if(hash.includes('type=recovery'))showPasswordRecoveryForm();
+        else await activateAdminSession(data.session);
+      }else if((window.location.hash||'').includes('type=recovery')){
+        setAuthMessage('Tautan pemulihan tidak valid atau kedaluwarsa. Minta tautan baru.');
+      }
     }
     window.addEventListener('online',()=>{if(cloudReady)queueCloudSync();});
 
