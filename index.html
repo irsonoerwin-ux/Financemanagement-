@@ -1015,6 +1015,10 @@
       transition: transform 0.12s ease, opacity 0.12s ease;
     }
     .btn-tx-del:active { transform: scale(0.9); opacity: 1; }
+    .btn-tx-edit { border-color:#DBEAFE; background:#EFF6FF; color:#2563EB; }
+    .modal-field { margin: 12px 0; }
+    .modal-field label { display:block; margin-bottom:5px; font-size:11px; font-weight:700; color:var(--text-main); }
+    .modal-field input { width:100%; border:1px solid var(--border); border-radius:10px; padding:10px 12px; font: inherit; font-size:13px; color:var(--text-main); background:#fff; }
 
     /* Confirmation Modal */
     .modal-overlay {
@@ -2276,6 +2280,26 @@ body.authenticated #authGate{display:none}
       </div>
     </div>
 
+    <!-- Edit Transaction Date & Time Modal -->
+    <div class="modal-overlay" id="editTxModal">
+      <div class="modal-card">
+        <h3 class="modal-title">Edit Waktu Transaksi</h3>
+        <p class="modal-desc">Ubah tanggal atau jam pencatatan. Nominal, kategori, dan saldo tidak berubah.</p>
+        <div class="modal-field">
+          <label for="editTxDate">Tanggal transaksi</label>
+          <input type="date" id="editTxDate" />
+        </div>
+        <div class="modal-field">
+          <label for="editTxTime">Jam transaksi</label>
+          <input type="time" id="editTxTime" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-modal-cancel" onclick="closeEditTx()">Batal</button>
+          <button type="button" class="btn-modal-cancel" style="background:#0F172A;color:#fff;border-color:#0F172A;" onclick="saveEditTx()">Simpan</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Shared Backdrop -->
     <div class="sheet-backdrop" id="backdrop" onclick="closeAllSheets()"></div>
 
@@ -2299,6 +2323,10 @@ body.authenticated #authGate{display:none}
       <div class="date-row">
         <span>📅 Tanggal Transaksi</span>
         <input type="date" id="txDateInput" class="date-input" />
+      </div>
+      <div class="date-row">
+        <span>🕒 Jam Transaksi</span>
+        <input type="time" id="txTimeInput" class="date-input" />
       </div>
 
       <!-- Transaction Type -->
@@ -3043,6 +3071,7 @@ body.authenticated #authGate{display:none}
             <div class="tx-amount num ${amtClass}">
               ${prefix}${rp(t.amount)}
             </div>
+            <button type="button" class="btn-tx-del btn-tx-edit" onclick="openEditTx(${t.id})" title="Edit tanggal dan jam" aria-label="Edit tanggal dan jam">✎</button>
             <button type="button" class="btn-tx-del" onclick="askDeleteTx(${t.id})" title="Hapus transaksi" aria-label="Hapus transaksi">🗑️</button>
           </div>
         `;
@@ -3053,6 +3082,7 @@ body.authenticated #authGate{display:none}
     function openSheet(pocket) {
       closeAllSheets();
       document.getElementById('txDateInput').value = todayISO();
+      document.getElementById('txTimeInput').value = nowTime();
       setPocket(pocket);
       document.getElementById('backdrop').classList.add('open');
       document.getElementById('sheet').classList.add('open');
@@ -3600,7 +3630,7 @@ body.authenticated #authGate{display:none}
       const prevState = JSON.parse(JSON.stringify(state));
       const note = document.getElementById('noteInput').value.trim();
       const date = document.getElementById('txDateInput').value || todayISO();
-      const time = nowTime();
+      const time = document.getElementById('txTimeInput').value || nowTime();
 
       if (currentCategory === 'Transfer Gaji' && currentPocket === 'usaha' && currentType === 'out') {
         state.balances.usaha -= rawVal;
@@ -3733,6 +3763,7 @@ body.authenticated #authGate{display:none}
     let activeView = 'dashboard';
     let dashRange = 'daily';
     let pendingDeleteId = null;
+    let pendingEditId = null;
 
     function switchView(view) {
       closeAllSheets();
@@ -4152,6 +4183,39 @@ body.authenticated #authGate{display:none}
       } else {
         insight.innerHTML = `💡 Belum cukup data pada periode <strong>${rangeLabels[dashRange]}</strong> untuk analisis otomatis.`;
       }
+    }
+
+    /* ========== EDIT TANGGAL & JAM TRANSAKSI ========== */
+    function openEditTx(txId) {
+      const tx = state.transactions.find(t => t.id === txId);
+      if (!tx) return;
+      pendingEditId = txId;
+      document.getElementById('editTxDate').value = tx.date || todayISO();
+      document.getElementById('editTxTime').value = tx.time || '00:00';
+      document.getElementById('editTxModal').classList.add('open');
+    }
+
+    function closeEditTx() {
+      pendingEditId = null;
+      document.getElementById('editTxModal').classList.remove('open');
+    }
+
+    function saveEditTx() {
+      if (pendingEditId === null) return;
+      const tx = state.transactions.find(t => t.id === pendingEditId);
+      const date = document.getElementById('editTxDate').value;
+      const time = document.getElementById('editTxTime').value;
+      if (!tx || !date || !time) {
+        showSnackbar('Tanggal dan jam wajib diisi', false);
+        return;
+      }
+      tx.date = date;
+      tx.time = time;
+      persistState();
+      closeEditTx();
+      renderDashboard();
+      if (activeView === 'dashboard') renderAnalyticsDashboard();
+      showSnackbar('Tanggal dan jam transaksi berhasil diperbarui', false);
     }
 
     /* ========== HAPUS RIWAYAT TRANSAKSI DENGAN KONFIRMASI ========== */
