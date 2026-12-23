@@ -2613,6 +2613,14 @@ body.authenticated #authGate{display:none}
       const hashParams=new URLSearchParams((window.location.hash||'').replace(/^#/,''));
       const queryParams=new URLSearchParams(window.location.search||'');
       const recoveryRequested=hashParams.get('type')==='recovery'||queryParams.get('type')==='recovery';
+      const recoveryCode=queryParams.get('code');
+      if(recoveryCode){
+        const {data,error}=await cloudClient.auth.exchangeCodeForSession(recoveryCode);
+        if(error){setAuthMessage('Tautan pemulihan tidak valid atau kedaluwarsa: '+error.message);return;}
+        window.history.replaceState({},document.title,window.location.pathname);
+        showPasswordRecoveryForm();
+        return;
+      }
       const accessToken=hashParams.get('access_token');
       const refreshToken=hashParams.get('refresh_token');
       if(recoveryRequested&&accessToken&&refreshToken){
