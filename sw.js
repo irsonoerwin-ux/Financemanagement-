@@ -1,4 +1,4 @@
-const CACHE_NAME = "keuangan-dapur-kita-v6";
+const CACHE_NAME = "keuangan-dapur-kita-v7";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0";
 
