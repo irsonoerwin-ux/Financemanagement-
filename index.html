@@ -2508,7 +2508,7 @@ body.authenticated #authGate{display:none}
 
     const SUPABASE_URL='https://vvjozjmlhpzjuwrxvcnq.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY='sb_publishable_P-eXW0vGJlxZSlJOeQoDIQ_hkQfkeFl';
-    const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
     let cloudUser=null,cloudVersion=1,cloudReady=false,cloudSyncTimer=null,cloudSyncInFlight=false,cloudConflict=false,cloudChannel=null;
     function setAuthMessage(message,isError=true){const e=document.getElementById('authMessage');if(e){e.textContent=message||'';e.style.color=isError?'#BE123C':'#047857';}}
     function renderAfterCloudLoad(){renderDashboard();renderAnalyticsDashboard();}
@@ -2607,15 +2607,30 @@ body.authenticated #authGate{display:none}
         if(event==='PASSWORD_RECOVERY'){showPasswordRecoveryForm();return;}
         if(event==='SIGNED_OUT'){cloudReady=false;cloudUser=null;document.body.classList.remove('authenticated');}
       });
+
+      // Parse Supabase recovery tokens ourselves so the recovery screen is shown
+      // even when the auth event fires before the UI listener is attached.
+      const hashParams=new URLSearchParams((window.location.hash||'').replace(/^#/,''));
+      const queryParams=new URLSearchParams(window.location.search||'');
+      const recoveryRequested=hashParams.get('type')==='recovery'||queryParams.get('type')==='recovery';
+      const accessToken=hashParams.get('access_token');
+      const refreshToken=hashParams.get('refresh_token');
+      if(recoveryRequested&&accessToken&&refreshToken){
+        const {data,error}=await cloudClient.auth.setSession({access_token:accessToken,refresh_token:refreshToken});
+        if(error){setAuthMessage('Tautan pemulihan tidak valid atau kedaluwarsa: '+error.message);return;}
+        window.history.replaceState({},document.title,window.location.pathname+window.location.search);
+        showPasswordRecoveryForm();
+        return;
+      }
+
       const {data,error}=await cloudClient.auth.getSession();
       if(error){setAuthMessage('Tidak dapat memeriksa sesi: '+error.message);return;}
-      if(data.session){
-        const hash=window.location.hash||'';
-        if(hash.includes('type=recovery'))showPasswordRecoveryForm();
-        else await activateAdminSession(data.session);
-      }else if((window.location.hash||'').includes('type=recovery')){
-        setAuthMessage('Tautan pemulihan tidak valid atau kedaluwarsa. Minta tautan baru.');
+      if(recoveryRequested){
+        if(data.session){showPasswordRecoveryForm();return;}
+        setAuthMessage('Tautan pemulihan tidak membawa sesi yang valid. Periksa template email Supabase dan gunakan tautan pemulihan terbaru.');
+        return;
       }
+      if(data.session)await activateAdminSession(data.session);
     }
     window.addEventListener('online',()=>{if(cloudReady)queueCloudSync();});
 
