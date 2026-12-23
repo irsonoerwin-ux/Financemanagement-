@@ -4028,7 +4028,7 @@ body.authenticated #authGate{display:none}
         const cat = String(t.category || '').toLowerCase();
         let key = '';
         if (cat.includes('grabfood')) key = 'grabfood';
-        else if (cat.includes('shopeefood') || cat.includes('shopee food')) key = 'shopeefood';
+        else if (cat.includes('shopeefood') || cat.includes('shopee food') || cat.includes('shope food')) key = 'shopeefood';
         else if (cat.includes('gofood')) key = 'gofood';
         else if (cat.includes('offline') || cat.includes('tunai') || cat.includes('qris') || cat.includes('katering')) key = 'offline';
         if (!key) return;
