@@ -2057,10 +2057,28 @@
       }
     }
 
+
+body:not(.authenticated) .phone-frame{display:none}
+#authGate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:#0B0F19}
+body.authenticated #authGate{display:none}
+.auth-card{width:100%;max-width:390px;background:#fff;border-radius:22px;padding:26px 22px;box-shadow:0 24px 70px #0004}
+.auth-card h2{margin:0 0 6px;font-size:21px}.auth-card p{margin:0 0 22px;color:#64748B;font-size:12px;line-height:1.6}
+.auth-card label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}
+.auth-card input{width:100%;padding:13px 12px;border:1px solid #CBD5E1;border-radius:10px;font:inherit;font-size:14px;color:#0F172A;user-select:text}
+.auth-card button{width:100%;margin-top:18px;min-height:46px;border:0;border-radius:11px;background:#0F172A;color:#fff;font:inherit;font-weight:700}
+#authMessage{min-height:18px;margin:12px 0 0;color:#BE123C;font-size:11px}
+#cloudLogout{border:1px solid var(--border);background:#F8FAFC;color:var(--text-main);border-radius:999px;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer}
+
 </style>
   <!-- Pages deployment refresh: 2026-12-22 -->
 </head>
 <body>
+  <div id="authGate"><form class="auth-card" id="authForm">
+    <h2>Keuangan Dapur Kita</h2><p>Masuk dengan akun admin pribadi untuk membuka dan menyinkronkan data keuangan.</p>
+    <label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" required>
+    <label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" required>
+    <button id="authSubmit" type="submit">Masuk</button><div id="authMessage" role="status" aria-live="polite"></div>
+  </form></div>
   <div class="phone-frame">
     <div class="status-bar">
       <span>09:41</span>
@@ -2072,7 +2090,7 @@
         <h1 id="headerTitle">Keuangan</h1>
         <p id="headerSubtitle">Dapur Kita • Keluarga • Hutang</p>
       </div>
-      <div class="header-actions">
+      <div class="header-actions"><button id="cloudLogout" type="button" onclick="logoutAdmin()">Keluar</button>
         <button class="btn-icon" onclick="openSettings()" title="Pengaturan" aria-label="Pengaturan">⚙️</button>
       </div>
     </div>
@@ -2486,6 +2504,73 @@
   </div>
 
   <script>
+
+    const SUPABASE_URL='https://vvjozjmlhpzjuwrxvcnq.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY='sb_publishable_P-eXW0vGJlxZSlJOeQoDIQ_hkQfkeFl';
+    const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    let cloudUser=null,cloudVersion=1,cloudReady=false,cloudSyncTimer=null,cloudSyncInFlight=false,cloudConflict=false,cloudChannel=null;
+    function setAuthMessage(message,isError=true){const e=document.getElementById('authMessage');if(e){e.textContent=message||'';e.style.color=isError?'#BE123C':'#047857';}}
+    function renderAfterCloudLoad(){renderDashboard();renderAnalyticsDashboard();}
+    async function syncStateToCloud(){
+      if(!cloudReady||!cloudUser||!navigator.onLine||cloudSyncInFlight||cloudConflict)return;
+      cloudSyncInFlight=true;
+      try{
+        const {data,error}=await cloudClient.from('app_state').update({payload:state}).eq('id','dapur-kita-main').eq('version',cloudVersion).select('version').maybeSingle();
+        if(error)throw error;
+        if(!data){cloudConflict=true;showSnackbar('Sinkronisasi tertahan: data berubah di perangkat lain. Muat ulang sebelum mengedit lagi.',false);return;}
+        cloudVersion=Number(data.version);
+      }catch(error){console.error('Cloud sync failed:',error);showSnackbar('Data tersimpan di perangkat. Sinkronisasi cloud akan dicoba lagi saat koneksi pulih.',false);}
+      finally{cloudSyncInFlight=false;}
+    }
+    function queueCloudSync(){if(!cloudReady||cloudConflict)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(syncStateToCloud,650);}
+    async function activateAdminSession(session){
+      const user=session&&session.user;
+      if(!user||!user.app_metadata||user.app_metadata.role!=='admin'){
+        await cloudClient.auth.signOut();cloudUser=null;cloudReady=false;document.body.classList.remove('authenticated');
+        setAuthMessage('Akun ini tidak memiliki hak admin. Gunakan akun admin tunggal.');return;
+      }
+      cloudUser=user;setAuthMessage('Memeriksa data cloud…',false);
+      const {data:remote,error}=await cloudClient.from('app_state').select('payload,version').eq('id','dapur-kita-main').single();
+      if(error){setAuthMessage('Tidak dapat membaca data cloud: '+error.message);return;}
+      cloudVersion=Number(remote.version)||1;
+      const p=remote.payload;
+      const valid=p&&typeof p==='object'&&p.balances&&Array.isArray(p.transactions)&&p.settings;
+      if(valid){state=ensureStateIntegrity(p);localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+      else{
+        const local=localStorage.getItem(STORAGE_KEY)||localStorage.getItem('keuangan_v5');
+        if(local){
+          const {data:migrated,error:migrationError}=await cloudClient.from('app_state').update({payload:state}).eq('id','dapur-kita-main').eq('version',cloudVersion).select('version').maybeSingle();
+          if(migrationError){setAuthMessage('Data lokal belum berhasil dicadangkan ke cloud: '+migrationError.message);return;}
+          if(!migrated){setAuthMessage('Data cloud berubah. Muat ulang halaman sebelum melanjutkan.');return;}
+          cloudVersion=Number(migrated.version);
+        }
+      }
+      cloudReady=true;cloudConflict=false;document.body.classList.add('authenticated');setAuthMessage('');renderAfterCloudLoad();
+      if(cloudChannel)await cloudClient.removeChannel(cloudChannel);
+      cloudChannel=cloudClient.channel('app-state-single-admin').on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_state',filter:'id=eq.dapur-kita-main'},payload=>{
+        const incoming=payload.new;if(!incoming||Number(incoming.version)<=cloudVersion||cloudSyncInFlight||cloudSyncTimer)return;
+        const next=incoming.payload;if(!next||!next.balances||!Array.isArray(next.transactions)||!next.settings)return;
+        state=ensureStateIntegrity(next);cloudVersion=Number(incoming.version);localStorage.setItem(STORAGE_KEY,JSON.stringify(state));renderAfterCloudLoad();showSnackbar('Data diperbarui dari cloud.',true);
+      }).subscribe();
+    }
+    async function loginAdmin(event){
+      event.preventDefault();const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,button=document.getElementById('authSubmit');
+      button.disabled=true;button.textContent='Memeriksa…';setAuthMessage('');
+      try{const {data,error}=await cloudClient.auth.signInWithPassword({email,password});if(error)throw error;await activateAdminSession(data.session);}
+      catch(error){setAuthMessage('Login gagal: '+(error.message||'Periksa email dan password.'));}
+      finally{button.disabled=false;button.textContent='Masuk';}
+    }
+    async function logoutAdmin(){
+      cloudReady=false;cloudUser=null;if(cloudChannel){await cloudClient.removeChannel(cloudChannel);cloudChannel=null;}
+      await cloudClient.auth.signOut();document.body.classList.remove('authenticated');setAuthMessage('Anda sudah keluar.',false);
+    }
+    async function initializeAdminAuth(){
+      document.getElementById('authForm').addEventListener('submit',loginAdmin);
+      const {data,error}=await cloudClient.auth.getSession();if(error){setAuthMessage('Tidak dapat memeriksa sesi: '+error.message);return;}
+      if(data.session)await activateAdminSession(data.session);
+    }
+    window.addEventListener('online',()=>{if(cloudReady)queueCloudSync();});
+
     // Kunci penyimpanan permanen agar data tetap utuh saat file HTML diperbarui
     const STORAGE_KEY = 'keuangan_data_utama';
 
@@ -2668,9 +2753,8 @@
     }
 
     function persistState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      queueCloudSync();
     }
 
     // Akumulasikan semua tagihan sewa yang sudah melewati jatuh tempo.
@@ -4059,6 +4143,7 @@
     checkAutoSewaBilling();
     renderDashboard();
     renderAnalyticsDashboard();
+    initializeAdminAuth();
   </script>
 
   <script>
