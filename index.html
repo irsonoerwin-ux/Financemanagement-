@@ -2252,6 +2252,23 @@ body.authenticated #authGate{display:none}
         </div>
       </div>
 
+      <div class="holo-card" id="netCashflowCard">
+        <div class="holo-card-title">
+          <span>Grafik Arus Kas Bersih</span>
+          <span style="font-size:9px;color:#94A3B8;">Masuk − Keluar</span>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:#CBD5E1;margin-bottom:8px;">
+          <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#34D399;margin-right:5px;"></i>Surplus</span>
+          <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#FB7185;margin-right:5px;"></i>Defisit</span>
+          <span style="color:#94A3B8;">Garis putus-putus: titik nol</span>
+        </div>
+        <div style="height:150px;width:100%;position:relative;">
+          <svg id="netCashflowSvg" viewBox="0 0 320 140" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible;"></svg>
+        </div>
+        <div id="netCashflowLabels" style="display:flex;justify-content:space-between;gap:4px;font-size:9px;color:#94A3B8;margin-top:4px;"></div>
+        <div id="netCashflowSummary" style="font-size:10px;color:#CBD5E1;margin-top:8px;line-height:1.5;">Arus kas bersih = pemasukan − pengeluaran.</div>
+      </div>
+
       <div class="holo-card">
         <div class="holo-card-title">
           <span>Proporsi Pengeluaran</span>
@@ -3905,6 +3922,49 @@ body.authenticated #authGate{display:none}
         renderSparkline('sparkOut', outVals, '#FB7185', 'spOut');
         renderSparkline('sparkNet', netVals, '#38BDF8', 'spNet');
         renderSparkline('sparkDebt', [Math.max(0, totDebt * 1.05), totDebt], '#A78BFA', 'spDebt');
+      }
+
+      // Grafik arus kas bersih dengan garis nol sebagai batas surplus/defisit.
+      const netSvg = document.getElementById('netCashflowSvg');
+      const netLabels = document.getElementById('netCashflowLabels');
+      const netSummary = document.getElementById('netCashflowSummary');
+      netLabels.innerHTML = '';
+      if (!sortedKeys.length) {
+        netSvg.innerHTML = '<line x1="8" y1="70" x2="312" y2="70" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="5 4"/><text x="160" y="58" fill="#64748B" font-size="10" text-anchor="middle">Belum ada data arus kas</text><text x="160" y="84" fill="#94A3B8" font-size="8" text-anchor="middle">0 · Pemasukan = Pengeluaran</text>';
+        netSummary.textContent = 'Belum ada transaksi kas usaha pada periode ini.';
+      } else {
+        const netValues = sortedKeys.map(k => buckets[k].in - buckets[k].out);
+        const netMax = Math.max(1, ...netValues.map(v => Math.abs(v)));
+        const chartW = 320, chartH = 140, padX = 8, zeroY = 70, amplitude = 52;
+        const netPoints = netValues.map((v, i) => ({
+          x: sortedKeys.length === 1 ? chartW / 2 : padX + i * (chartW - padX * 2) / (sortedKeys.length - 1),
+          y: zeroY - (v / netMax) * amplitude
+        }));
+        const netPath = buildSmoothPath(netPoints);
+        const netDots = netPoints.map((p, i) => {
+          const value = netValues[i];
+          const color = value > 0 ? '#34D399' : (value < 0 ? '#FB7185' : '#E2E8F0');
+          const stateLabel = value > 0 ? 'Surplus' : (value < 0 ? 'Defisit' : 'Impas');
+          return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (i === netPoints.length - 1 ? 4 : 3) + '" fill="' + color + '" stroke="#0B1120" stroke-width="1.2"><title>' + formatBucketLabel(sortedKeys[i]) + ' · ' + stateLabel + ': ' + rp(Math.abs(value)) + '</title></circle>';
+        }).join('');
+        const netGrid = '<line x1="0" y1="18" x2="' + chartW + '" y2="18" stroke="rgba(148,163,184,.12)" stroke-dasharray="3 4"/><line x1="0" y1="122" x2="' + chartW + '" y2="122" stroke="rgba(148,163,184,.12)" stroke-dasharray="3 4"/>';
+        netSvg.innerHTML = netGrid
+          + '<text x="3" y="12" fill="#34D399" font-size="8" font-weight="700">SURPLUS</text>'
+          + '<text x="3" y="136" fill="#FB7185" font-size="8" font-weight="700">DEFISIT</text>'
+          + '<line x1="0" y1="' + zeroY + '" x2="' + chartW + '" y2="' + zeroY + '" stroke="#E2E8F0" stroke-width="1.6" stroke-dasharray="5 3"/>'
+          + '<text x="3" y="' + (zeroY - 4) + '" fill="#E2E8F0" font-size="8">0</text>'
+          + '<path d="' + netPath + '" fill="none" stroke="#7DD3FC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+          + netDots;
+        const labelCount = Math.min(sortedKeys.length, 7);
+        const labelIndexes = Array.from({length:labelCount}, (_, i) => labelCount === 1 ? 0 : Math.round(i * (sortedKeys.length - 1) / (labelCount - 1)));
+        labelIndexes.forEach(i => {
+          const label = document.createElement('span');
+          label.textContent = formatBucketLabel(sortedKeys[i]);
+          netLabels.appendChild(label);
+        });
+        const netTotal = netValues.reduce((sum, value) => sum + value, 0);
+        const netState = netTotal > 0 ? 'Surplus' : (netTotal < 0 ? 'Defisit' : 'Impas');
+        netSummary.innerHTML = 'Total periode ini: <strong style="color:' + (netTotal >= 0 ? '#34D399' : '#FB7185') + ';">' + netState + ' ' + rp(Math.abs(netTotal)) + '</strong>. Nilai di atas garis nol = surplus; di bawah garis nol = defisit.';
       }
 
       // Area chart penjualan per platform (hanya transaksi pemasukan kantong usaha).
