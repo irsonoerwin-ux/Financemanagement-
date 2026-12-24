@@ -2420,6 +2420,10 @@ body.authenticated #authGate{display:none}
         <div class="settings-group">
           <div class="settings-group-title">Hutang Awal per Kategori (Tidak Masuk Catatan Hari Ini)</div>
           <div id="initialDebtFields"></div>
+          <div style="display:flex;gap:6px;margin-top:10px;">
+            <input type="text" id="newInitialDebtName" class="form-input" placeholder="Nama hutang baru (mis. Bank BRI)" />
+            <button type="button" class="btn-save" style="height:auto;padding:0 14px;font-size:12px;white-space:nowrap;" onclick="addInitialDebtCategory()">+ Tambah Hutang</button>
+          </div>
           <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">Ubah nominal di sini untuk menyesuaikan saldo dasar. Tidak membuat transaksi harian.</div>
           <button type="button" class="btn-save" style="width:100%;margin-top:10px;" onclick="saveSettingsSection('hutang')">Simpan Hutang Awal per Kategori</button>
         </div>
@@ -2941,6 +2945,39 @@ body.authenticated #authGate{display:none}
         input.value = Number(state.balances.debts[input.dataset.debtKey]) || 0;
         field.append(label, input); wrap.appendChild(field);
       });
+    }
+
+    function addInitialDebtCategory() {
+      const input = document.getElementById('newInitialDebtName');
+      const name = input.value.trim().replace(/\\s+/g, ' ');
+      if (!name) {
+        showSnackbar('Masukkan nama hutang terlebih dahulu', false);
+        input.focus();
+        return;
+      }
+
+      const outList = state.settings.categories.hutang.out || (state.settings.categories.hutang.out = []);
+      const inList = state.settings.categories.hutang.in || (state.settings.categories.hutang.in = []);
+      const key = debtCategoryKey(name);
+      const duplicate = [...outList, ...inList].some(cat => debtCategoryKey(cat) === key)
+        || Object.prototype.hasOwnProperty.call(state.balances.debts, key);
+      if (duplicate) {
+        showSnackbar('Nama hutang tersebut sudah ada', false);
+        input.focus();
+        return;
+      }
+
+      outList.push(name);
+      inList.push(name);
+      state.balances.debts[key] = 0;
+      syncCategoriesToConfig();
+      persistState();
+      input.value = '';
+      renderInitialDebtFields();
+      renderManageCategories();
+      renderChips();
+      renderDashboard();
+      showSnackbar('Kategori hutang awal berhasil ditambahkan', false);
     }
 
     function renderDebtBreakdown() {
