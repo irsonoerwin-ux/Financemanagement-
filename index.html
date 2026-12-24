@@ -2238,12 +2238,6 @@ body.authenticated #authGate{display:none}
           <div id="platformSalesLabels" style="display:flex;justify-content:space-between;gap:4px;font-size:9px;color:#94A3B8;margin-top:4px;"></div>
           <div id="platformSalesSummary" style="font-size:10px;color:#94A3B8;margin-top:8px;line-height:1.5;"></div>
         </div>
-        <div class="kpi-card" style="border-color:rgba(103,232,249,0.35);">
-          <div class="kpi-label">Arus Kas Bersih</div>
-          <div class="kpi-val num" id="kpiNet">Rp 0</div>
-          <div class="kpi-sub" id="kpiNetSub">Masuk − Keluar</div>
-          <svg class="kpi-spark" id="sparkNet" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
-        </div>
         <div class="kpi-card" style="border-color:rgba(167,139,250,0.35);">
           <div class="kpi-label">Sisa Hutang Aktif</div>
           <div class="kpi-val num" id="kpiDebt" style="color:#C4B5FD;">Rp 0</div>
@@ -3746,11 +3740,6 @@ body.authenticated #authGate{display:none}
       document.getElementById('kpiFlowOut').textContent = rp(totalOut);
       document.getElementById('kpiFlowRange').textContent = rangeLabels[dashRange];
 
-      const kpiNet = document.getElementById('kpiNet');
-      kpiNet.textContent = (net >= 0 ? '+' : '') + rp(net);
-      kpiNet.style.color = net >= 0 ? '#34D399' : '#FB7185';
-      document.getElementById('kpiNetSub').textContent = net >= 0 ? 'Surplus periode ini' : 'Defisit periode ini';
-
       document.getElementById('kpiDebt').textContent = rp(totDebt);
       document.getElementById('kpiRunwaySub').textContent = runwayDays !== null ? `Kas putar: ±${runwayDays} hr` : 'Kas putar: Aman';
 
@@ -3849,7 +3838,6 @@ body.authenticated #authGate{display:none}
         areaSvg.innerHTML = `<text x="160" y="75" fill="#64748B" font-size="11" text-anchor="middle">Belum ada transaksi kas di periode ini.</text>`;
         renderSparkline('sparkIn', [0, 0], '#34D399', 'spIn');
         renderSparkline('sparkOut', [0, 0], '#FB7185', 'spOut');
-        renderSparkline('sparkNet', [0, 0], '#38BDF8', 'spNet');
         renderSparkline('sparkDebt', [totDebt, totDebt], '#A78BFA', 'spDebt');
       } else {
         const inVals = sortedKeys.map(k => buckets[k].in);
@@ -3920,7 +3908,6 @@ body.authenticated #authGate{display:none}
 
         renderSparkline('sparkIn', inVals, '#34D399', 'spIn');
         renderSparkline('sparkOut', outVals, '#FB7185', 'spOut');
-        renderSparkline('sparkNet', netVals, '#38BDF8', 'spNet');
         renderSparkline('sparkDebt', [Math.max(0, totDebt * 1.05), totDebt], '#A78BFA', 'spDebt');
       }
 
