@@ -4109,10 +4109,19 @@ body.authenticated #authGate{display:none}
       showSnackbar('Transaksi dihapus & saldo disesuaikan', true);
     }
 
-    checkAutoSewaBilling();
-    renderDashboard();
-    renderAnalyticsDashboard();
+    // Pasang handler autentikasi lebih dahulu agar error pada proses dashboard
+    // tidak membuat form login melakukan submit/reload browser secara default.
     initializeAdminAuth();
+
+    // Kegagalan saat merender dashboard tidak boleh mematikan alur login.
+    try {
+      checkAutoSewaBilling();
+      renderDashboard();
+      renderAnalyticsDashboard();
+    } catch (bootError) {
+      console.error('Dashboard initialization failed:', bootError);
+      setAuthMessage('Aplikasi gagal memuat tampilan awal. Coba muat ulang halaman. Detail: ' + (bootError.message || 'Kesalahan JavaScript'));
+    }
   </script>
 
   <script>
