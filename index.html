@@ -2961,8 +2961,7 @@ body.authenticated #authGate{display:none}
       document.getElementById('tabKeluarga').textContent = CONFIG.keluarga.label;
       document.getElementById('manageTabUsaha').textContent = CONFIG.usaha.label;
       document.getElementById('manageTabKeluarga').textContent = CONFIG.keluarga.label;
-      document.getElementById('presetTabUsaha').textContent = CONFIG.usaha.label;
-      document.getElementById('presetTabKeluarga').textContent = CONFIG.keluarga.label;
+      // Tab preset sudah dihapus dari UI; jangan akses elemen yang tidak lagi ada.
     }
 
     function renderDashboard() {
