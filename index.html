@@ -2444,48 +2444,6 @@ body.authenticated #authGate{display:none}
         </div>
 
         <div class="settings-group">
-          <div class="settings-group-title">Nominal Rutin (Tombol Preset Cepat)</div>
-          <div class="form-row-2">
-            <div class="form-field">
-              <label for="setDefaultGaji">Preset Gaji Pemilik (Rp)</label>
-              <input type="number" id="setDefaultGaji" class="form-input num" value="500000" />
-            </div>
-            <div class="form-field">
-              <label for="setDefaultWifi">Preset WiFi Bulanan (Rp)</label>
-              <input type="number" id="setDefaultWifi" class="form-input num" value="300000" />
-            </div>
-          </div>
-          <button type="button" class="btn-save" style="width:100%;margin-top:10px;" onclick="saveSettingsSection('rutin')">Simpan Nominal Rutin</button>
-        </div>
-
-        <div class="settings-group">
-          <div class="settings-group-title">Kelola Tombol Preset Cepat</div>
-
-          <div class="pocket-tabs" style="margin-bottom:8px;">
-            <button type="button" class="pocket-tab active" data-preset-pocket="usaha" id="presetTabUsaha" onclick="setPresetPocket('usaha')">Dapur Kita</button>
-            <button type="button" class="pocket-tab" data-preset-pocket="keluarga" id="presetTabKeluarga" onclick="setPresetPocket('keluarga')">Keluarga</button>
-            <button type="button" class="pocket-tab" data-preset-pocket="hutang" id="presetTabHutang" onclick="setPresetPocket('hutang')">Hutang</button>
-          </div>
-
-          <div id="managePresetList" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;"></div>
-
-          <div style="border-top:1px dashed var(--border); padding-top:10px; display:flex; flex-direction:column; gap:6px;">
-            <div class="form-row-2">
-              <input type="text" id="newPresetLabel" class="form-input" placeholder="Label tombol (mis: Es Batu)" />
-              <input type="number" id="newPresetAmount" class="form-input num" placeholder="Nominal (Rp)" />
-            </div>
-            <div class="form-row-2">
-              <select id="newPresetType" class="form-input" onchange="updateNewPresetCategoryOptions()">
-                <option value="out">− Keluar</option>
-                <option value="in">+ Masuk</option>
-              </select>
-              <select id="newPresetCategory" class="form-input"></select>
-            </div>
-            <button type="button" class="btn-save" style="height:38px; font-size:12px;" onclick="addPreset()">+ Tambah Tombol Preset</button>
-          </div>
-        </div>
-
-        <div class="settings-group">
           <div class="settings-group-title">Kelola Sub-Transaksi (Kategori)</div>
 
           <div class="pocket-tabs" style="margin-bottom:8px;">
@@ -2753,8 +2711,6 @@ body.authenticated #authGate{display:none}
       settings: {
         usahaName: 'Dapur Kita',
         keluargaName: 'Keluarga',
-        defaultGaji: 500000,
-        defaultWifi: 300000,
         sewaMonthly: 1500000,
         sewaDueDay: 1,
         lastSewaBilledMonth: currentMonthKey(),
@@ -2772,12 +2728,7 @@ body.authenticated #authGate{display:none}
         soft: '#ECFDF5',
         out: [...DEFAULT_CATEGORIES.usaha.out],
         in: [...DEFAULT_CATEGORIES.usaha.in],
-        presets: [
-          { label: '+1 Gas 3kg (22rb)', type: 'out', category: 'Gas & Listrik', amount: 22000 },
-          { label: 'WiFi Bulanan (300rb)', type: 'out', category: 'WiFi Bulanan', amount: 300000, special: 'wifi' },
-          { label: 'Gaji Pemilik → Keluarga (500rb)', type: 'out', category: 'Transfer Gaji', amount: 500000, special: 'salary' },
-          { label: 'Bayar Sewa Tempat', type: 'out', category: 'Bayar Sewa', amount: 1500000, special: 'sewa' }
-        ]
+        presets: []
       },
       keluarga: {
         label: 'Keluarga',
@@ -2786,10 +2737,7 @@ body.authenticated #authGate{display:none}
         soft: '#EFF6FF',
         out: [...DEFAULT_CATEGORIES.keluarga.out],
         in: [...DEFAULT_CATEGORIES.keluarga.in],
-        presets: [
-          { label: 'Galon & Token (50rb)', type: 'out', category: 'Listrik/Air', amount: 50000 },
-          { label: 'WiFi Bulanan (300rb)', type: 'out', category: 'Internet', amount: 300000, special: 'wifi' }
-        ]
+        presets: []
       },
       hutang: {
         label: 'Hutang',
@@ -2820,11 +2768,7 @@ body.authenticated #authGate{display:none}
       if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
       if (!parsed.settings) parsed.settings = JSON.parse(JSON.stringify(INITIAL_STATE.settings));
       if (!parsed.settings.categories) parsed.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-      if (!parsed.settings.presets) parsed.settings.presets = JSON.parse(JSON.stringify(DEFAULT_PRESETS));
-      ['usaha', 'keluarga', 'hutang'].forEach(p => {
-        if (!Array.isArray(parsed.settings.presets[p])) parsed.settings.presets[p] = [];
-      });
-      if (typeof parsed.settings.defaultWifi !== 'number') parsed.settings.defaultWifi = 300000;
+      parsed.settings.presets = { usaha: [], keluarga: [], hutang: [] };
       if (typeof parsed.settings.sewaMonthly !== 'number') parsed.settings.sewaMonthly = 1500000;
       if (typeof parsed.settings.sewaDueDay !== 'number') parsed.settings.sewaDueDay = 1;
       if (!parsed.settings.lastSewaBilledMonth) parsed.settings.lastSewaBilledMonth = currentMonthKey();
@@ -2999,7 +2943,7 @@ body.authenticated #authGate{display:none}
       ['usaha', 'keluarga', 'hutang'].forEach(p => {
         CONFIG[p].out = state.settings.categories[p].out;
         CONFIG[p].in = state.settings.categories[p].in;
-        CONFIG[p].presets = state.settings.presets[p] || [];
+        CONFIG[p].presets = [];
       });
     }
 
@@ -3008,25 +2952,6 @@ body.authenticated #authGate{display:none}
       syncCategoriesToConfig();
       CONFIG.usaha.label = s.usahaName || 'Dapur Kita';
       CONFIG.keluarga.label = s.keluargaName || 'Keluarga';
-
-      const salaryPreset = CONFIG.usaha.presets.find(p => p.special === 'salary');
-      if (salaryPreset) {
-        salaryPreset.amount = s.defaultGaji;
-        salaryPreset.label = `Gaji Pemilik → ${CONFIG.keluarga.label} (${Math.round(s.defaultGaji / 1000)}rb)`;
-      }
-      const sewaPreset = CONFIG.usaha.presets.find(p => p.special === 'sewa');
-      if (sewaPreset) {
-        const curSewa = state.balances.debts.sewa || s.sewaMonthly || 0;
-        sewaPreset.amount = curSewa > 0 ? curSewa : s.sewaMonthly;
-        sewaPreset.label = `Bayar Sewa (${Math.round((sewaPreset.amount || 0) / 1000)}rb)`;
-      }
-      ['usaha', 'keluarga'].forEach(p => {
-        const wifiPreset = CONFIG[p].presets.find(pr => pr.special === 'wifi');
-        if (wifiPreset) {
-          wifiPreset.amount = s.defaultWifi;
-          wifiPreset.label = `WiFi Bulanan (${Math.round(s.defaultWifi / 1000)}rb)`;
-        }
-      });
 
       document.getElementById('headerSubtitle').textContent = `${CONFIG.usaha.label} • ${CONFIG.keluarga.label} • Hutang`;
       document.getElementById('cardNameUsaha').textContent = CONFIG.usaha.label;
@@ -3135,11 +3060,7 @@ body.authenticated #authGate{display:none}
       renderInitialDebtFields();
       document.getElementById('setSewaMonthly').value = s.sewaMonthly || 0;
       document.getElementById('setSewaDueDay').value = s.sewaDueDay || 1;
-      document.getElementById('setDefaultGaji').value = s.defaultGaji || 0;
-      document.getElementById('setDefaultWifi').value = s.defaultWifi || 0;
       document.getElementById('setSoftWarning').checked = s.softWarning;
-      renderManagePresets();
-      updateNewPresetCategoryOptions();
       renderManageCategories();
       renderInitialDebtFields();
       document.getElementById('backdrop').classList.add('open');
@@ -3165,9 +3086,6 @@ body.authenticated #authGate{display:none}
       } else if (section === 'sewa') {
         state.settings.sewaMonthly = Math.max(0, parseInt(document.getElementById('setSewaMonthly').value || '0', 10) || 0);
         state.settings.sewaDueDay = Math.min(28, Math.max(1, parseInt(document.getElementById('setSewaDueDay').value || '1', 10) || 1));
-      } else if (section === 'rutin') {
-        state.settings.defaultGaji = Math.max(0, parseInt(document.getElementById('setDefaultGaji').value || '0', 10) || 0);
-        state.settings.defaultWifi = Math.max(0, parseInt(document.getElementById('setDefaultWifi').value || '0', 10) || 0);
       } else {
         return;
       }
@@ -3177,7 +3095,6 @@ body.authenticated #authGate{display:none}
         saldo: 'Saldo awal kas berhasil disimpan',
         hutang: 'Hutang awal per kategori berhasil disimpan',
         sewa: 'Pengaturan kewajiban sewa berhasil disimpan',
-        rutin: 'Nominal rutin berhasil disimpan'
       };
       showSnackbar(messages[section], false);
     }
@@ -3201,100 +3118,6 @@ body.authenticated #authGate{display:none}
       renderDashboard();
       closeAllSheets();
       showSnackbar('Data demo dikosongkan. Siap input data real!', false);
-    }
-
-    /* Kelola Tombol Preset Cepat */
-    function setPresetPocket(p) {
-      presetPocket = p;
-      document.querySelectorAll('[data-preset-pocket]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.presetPocket === p);
-      });
-      renderManagePresets();
-      updateNewPresetCategoryOptions();
-    }
-
-    function updateNewPresetCategoryOptions() {
-      const typeVal = document.getElementById('newPresetType').value;
-      const catSelect = document.getElementById('newPresetCategory');
-      const cats = (state.settings.categories[presetPocket] && state.settings.categories[presetPocket][typeVal]) || [];
-      catSelect.innerHTML = '';
-      cats.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c;
-        opt.textContent = c;
-        catSelect.appendChild(opt);
-      });
-    }
-
-    function renderManagePresets() {
-      const listEl = document.getElementById('managePresetList');
-      const presets = state.settings.presets[presetPocket] || [];
-      listEl.innerHTML = '';
-
-      if (presets.length === 0) {
-        listEl.innerHTML = `<div style="font-size:11px; color:var(--text-muted); text-align:center; padding:8px; background:#fff; border:1px dashed var(--border); border-radius:10px;">Belum ada tombol preset di kantong ini.</div>`;
-        return;
-      }
-
-      presets.forEach((pr, idx) => {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 10px;';
-        const typeLabel = pr.type === 'in' ? '+ Masuk' : '− Keluar';
-        row.innerHTML = `
-          <div style="min-width:0; flex:1;">
-            <div style="font-size:12px; font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">⚡ ${pr.label}</div>
-            <div style="font-size:10px; color:var(--text-muted);">${typeLabel} • ${pr.category} • <span class="num">${rp(pr.amount)}</span></div>
-          </div>
-          <button type="button" onclick="deletePreset(${idx})"
-            style="border:none; background:#FFF1F2; color:#BE123C; border-radius:8px; padding:5px 9px; font-size:11px; font-weight:700; cursor:pointer; flex-shrink:0;">Hapus</button>
-        `;
-        listEl.appendChild(row);
-      });
-    }
-
-    function addPreset() {
-      const label = document.getElementById('newPresetLabel').value.trim();
-      const amount = parseInt(document.getElementById('newPresetAmount').value || '0', 10);
-      const type = document.getElementById('newPresetType').value;
-      const category = document.getElementById('newPresetCategory').value;
-
-      if (!label) {
-        showSnackbar('Isi nama label tombol preset dulu', false);
-        return;
-      }
-      if (!amount || amount <= 0) {
-        showSnackbar('Isi nominal preset yang valid', false);
-        return;
-      }
-
-      if (!Array.isArray(state.settings.presets[presetPocket])) {
-        state.settings.presets[presetPocket] = [];
-      }
-      state.settings.presets[presetPocket].push({
-        label,
-        type,
-        category,
-        amount
-      });
-
-      document.getElementById('newPresetLabel').value = '';
-      document.getElementById('newPresetAmount').value = '';
-      syncCategoriesToConfig();
-      persistState();
-      renderManagePresets();
-      renderChips();
-      showSnackbar('Tombol preset ditambahkan', false);
-    }
-
-    function deletePreset(idx) {
-      const list = state.settings.presets[presetPocket] || [];
-      if (idx < 0 || idx >= list.length) return;
-      list.splice(idx, 1);
-      syncCategoriesToConfig();
-      persistState();
-      renderManagePresets();
-      renderChips();
-      showSnackbar('Tombol preset dihapus', false);
     }
 
     /* Kelola Sub-Transaksi (Kategori) */
@@ -3578,32 +3401,6 @@ body.authenticated #authGate{display:none}
         };
         wrap.appendChild(b);
       });
-      if (currentType !== 'set') {
-        CONFIG[currentPocket].presets.forEach(p => {
-          if (p.type === currentType) {
-            const b = document.createElement('button');
-            b.className = 'chip preset';
-            b.textContent = '⚡ ' + p.label;
-            b.onclick = () => {
-              currentCategory = p.category;
-              amountStr = String(p.amount);
-              if (p.special === 'salary') {
-                document.getElementById('noteInput').value = 'Transfer Gaji Pemilik';
-              } else if (p.special === 'wifi') {
-                document.getElementById('noteInput').value = `WiFi ${formatMonthID(currentMonthKey())}`;
-              } else if (p.special === 'sewa') {
-                document.getElementById('noteInput').value = `Pembayaran Sewa Tempat`;
-              } else {
-                document.getElementById('noteInput').value = '';
-              }
-              updateAmountUI();
-              renderChips();
-              updateDebtHint();
-            };
-            wrap.appendChild(b);
-          }
-        });
-      }
     }
 
     function pressKey(val) {
