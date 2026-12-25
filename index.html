@@ -3002,7 +3002,7 @@ body.authenticated #authGate{display:none}
       const inIndex = inList.indexOf(category);
       if (inIndex >= 0) inList.splice(inIndex, 1);
       delete state.balances.debts[debtCategoryKey(category)];
-      if (currentCategory === category && activePocket === 'hutang') {
+      if (currentCategory === category && currentPocket === 'hutang') {
         const activeList = getActiveCategoryList();
         currentCategory = activeList[0] || '';
       }
