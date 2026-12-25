@@ -2917,18 +2917,102 @@ body.authenticated #authGate{display:none}
       const wrap = document.getElementById('initialDebtFields');
       if (!wrap) return;
       wrap.innerHTML = '';
-      (state.settings.categories.hutang.out || []).forEach(category => {
+      (state.settings.categories.hutang.out || []).forEach((category, index) => {
         const field = document.createElement('div');
         field.className = 'form-field';
+        field.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:8px;';
+        const header = document.createElement('div');
+        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;';
         const label = document.createElement('label');
         label.textContent = category + ' (Rp)';
+        label.style.cssText = 'margin:0;font-weight:700;';
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;gap:5px;flex-shrink:0;';
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.textContent = 'Ubah';
+        editButton.onclick = () => editInitialDebtCategory(index);
+        editButton.style.cssText = 'border:1px solid #CBD5E1;background:#F8FAFC;color:#334155;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:700;cursor:pointer;';
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'Hapus';
+        deleteButton.onclick = () => deleteInitialDebtCategory(index);
+        deleteButton.style.cssText = 'border:1px solid #FECDD3;background:#FFF1F2;color:#BE123C;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:700;cursor:pointer;';
+        actions.append(editButton, deleteButton);
+        header.append(label, actions);
         const input = document.createElement('input');
         input.type = 'number'; input.min = '0';
         input.className = 'form-input num initial-debt-input';
         input.dataset.debtKey = debtCategoryKey(category);
         input.value = Number(state.balances.debts[input.dataset.debtKey]) || 0;
-        field.append(label, input); wrap.appendChild(field);
+        field.append(header, input);
+        wrap.appendChild(field);
       });
+    }
+
+    function editInitialDebtCategory(index) {
+      const list = state.settings.categories.hutang.out || [];
+      const oldName = list[index];
+      if (!oldName) return;
+      const newName = prompt('Ubah nama kategori hutang:', oldName);
+      if (newName === null) return;
+      const name = newName.trim().replace(/\\s+/g, ' ');
+      if (!name) {
+        showSnackbar('Nama kategori tidak boleh kosong', false);
+        return;
+      }
+      const oldKey = debtCategoryKey(oldName);
+      const newKey = debtCategoryKey(name);
+      const allNames = [...(state.settings.categories.hutang.out || []), ...(state.settings.categories.hutang.in || [])];
+      if (name.toLowerCase() !== oldName.toLowerCase() && allNames.some(cat => cat.toLowerCase() === name.toLowerCase())) {
+        showSnackbar('Nama kategori hutang sudah digunakan', false);
+        return;
+      }
+      if (newKey !== oldKey && Object.prototype.hasOwnProperty.call(state.balances.debts, newKey)) {
+        showSnackbar('Kode kategori hutang sudah digunakan', false);
+        return;
+      }
+      if (newKey !== oldKey) {
+        state.balances.debts[newKey] = Number(state.balances.debts[oldKey]) || 0;
+        delete state.balances.debts[oldKey];
+      }
+      state.settings.categories.hutang.out[index] = name;
+      const inIndex = state.settings.categories.hutang.in.indexOf(oldName);
+      if (inIndex >= 0) state.settings.categories.hutang.in[inIndex] = name;
+      syncCategoriesToConfig();
+      persistState();
+      renderInitialDebtFields();
+      renderManageCategories();
+      renderChips();
+      renderDashboard();
+      showSnackbar('Kategori hutang berhasil diubah', false);
+    }
+
+    function deleteInitialDebtCategory(index) {
+      const outList = state.settings.categories.hutang.out || [];
+      const category = outList[index];
+      if (!category) return;
+      if (outList.length <= 1) {
+        showSnackbar('Minimal harus ada 1 kategori hutang', false);
+        return;
+      }
+      if (!confirm('Hapus kategori "' + category + '" beserta saldo hutang awalnya? Riwayat transaksi yang sudah tercatat tetap disimpan.')) return;
+      outList.splice(index, 1);
+      const inList = state.settings.categories.hutang.in || [];
+      const inIndex = inList.indexOf(category);
+      if (inIndex >= 0) inList.splice(inIndex, 1);
+      delete state.balances.debts[debtCategoryKey(category)];
+      if (currentCategory === category && activePocket === 'hutang') {
+        const activeList = getActiveCategoryList();
+        currentCategory = activeList[0] || '';
+      }
+      syncCategoriesToConfig();
+      persistState();
+      renderInitialDebtFields();
+      renderManageCategories();
+      renderChips();
+      renderDashboard();
+      showSnackbar('Kategori dan saldo hutang awal berhasil dihapus', false);
     }
 
     function addInitialDebtCategory() {
