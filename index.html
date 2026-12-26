@@ -2234,7 +2234,19 @@ body.authenticated #authGate{display:none}
         </div>
         <div class="revenue-kpi-grid">
           <div class="revenue-kpi-metric"><span>Realisasi bulan ini</span><strong class="num" id="revenueKpiActual">Rp 0</strong></div>
-          <div class="revenue-kpi-metric"><span>Target harian (30 hari)</span><strong class="num">Rp 133.333</strong></div>
+          <div class="revenue-kpi-metric" style="grid-column:1/-1">
+            <span>Komposisi KPI Target Harian</span>
+            <div class="revenue-kpi-grid" style="margin:8px 0 10px">
+              <div class="revenue-kpi-metric"><span>Target harian</span><strong>Rp 133.333</strong></div>
+              <div class="revenue-kpi-metric"><span>Omzet aktual hari ini</span><strong class="num" id="revenueDailyActual">Rp 0</strong></div>
+              <div class="revenue-kpi-metric"><span>Pencapaian harian</span><strong class="num" id="revenueDailyAchievement">0%</strong></div>
+              <div class="revenue-kpi-metric"><span>Sisa target hari ini</span><strong class="num" id="revenueDailyRemaining">Rp 133.333</strong></div>
+            </div>
+            <div class="revenue-kpi-chart-title">Tren omzet 30 hari terakhir</div>
+            <svg class="revenue-kpi-chart" id="revenueDailyTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Tren omzet aktual harian dibanding target Rp133.333 selama 30 hari terakhir"></svg>
+            <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i>Target harian Rp133.333</span><span><i style="background:#38BDF8"></i>Realisasi harian</span></div>
+            <div class="revenue-kpi-foot" id="revenueDailyTrendNote">Contoh tren dihitung dari transaksi pemasukan usaha; hari tanpa transaksi ditampilkan Rp0.</div>
+          </div>
           <div class="revenue-kpi-metric"><span>Target mingguan (rata-rata)</span><strong class="num">Rp 1.000.000</strong></div>
           <div class="revenue-kpi-metric"><span>Pencapaian target</span><strong class="num" id="revenueKpiAchievement">0%</strong></div>
           <div class="revenue-kpi-metric"><span>Sisa target</span><strong class="num" id="revenueKpiRemaining">Rp 4.000.000</strong></div>
@@ -3846,6 +3858,40 @@ body.authenticated #authGate{display:none}
         const i=indexByMonth.get(String(t.date).slice(0,7));
         if(i!==undefined) values[i]+=Number(t.amount)||0;
       });
+      // KPI harian: agregasi pemasukan usaha per tanggal untuk 30 hari terakhir.
+      const dailyTarget = 133333;
+      const dailyKeys = [], dailyValues = [];
+      const today = new Date(currentYear,currentMonth,day);
+      for(let offset=29;offset>=0;offset--){
+        const d=new Date(today);d.setDate(today.getDate()-offset);
+        dailyKeys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
+        dailyValues.push(0);
+      }
+      const dailyIndex=new Map(dailyKeys.map((key,i)=>[key,i]));
+      (state.transactions||[]).forEach(t=>{
+        if(t.pocket!=='usaha'||t.type!=='in'||!t.date)return;
+        const idx=dailyIndex.get(String(t.date).slice(0,10));
+        if(idx!==undefined)dailyValues[idx]+=Number(t.amount)||0;
+      });
+      const todayKey=dailyKeys[29], todayActual=dailyValues[29]||0;
+      const todayPct=todayActual/dailyTarget*100, todayRemaining=Math.max(0,dailyTarget-todayActual);
+      const dailyPut=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+      dailyPut('revenueDailyActual',rp(todayActual));
+      dailyPut('revenueDailyAchievement',todayPct.toFixed(1).replace('.',',')+'%');
+      dailyPut('revenueDailyRemaining',rp(todayRemaining));
+      const dailySvg=document.getElementById('revenueDailyTrend');
+      if(dailySvg){
+        const dw=360,dh=150,dl=8,dr=8,dt=12,db=22,dmax=Math.max(dailyTarget*1.2,...dailyValues,1);
+        const dx=i=>dl+i*(dw-dl-dr)/29,dy=v=>dt+(dh-dt-db)*(1-v/dmax);
+        const dline=pts=>pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+        const dTarget=dailyKeys.map((_,i)=>({x:dx(i),y:dy(dailyTarget)}));
+        const dActual=dailyValues.map((v,i)=>({x:dx(i),y:dy(v)}));
+        const dgrid=[.25,.5,.75,1].map(f=>{const gy=(dt+(dh-dt-db)*(1-f)).toFixed(1);return '<line x1="0" y1="'+gy+'" x2="'+dw+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('');
+        const ddots=dActual.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="2.2" fill="#38BDF8"><title>'+dailyKeys[i]+': '+rp(dailyValues[i])+'</title></circle>').join('');
+        const dlabels=dailyKeys.map((key,i)=>{if(i%5!==0&&i!==29)return '';return '<text x="'+dx(i).toFixed(1)+'" y="145" fill="#94A3B8" font-size="8" text-anchor="middle">'+String(Number(key.slice(8)))+'</text>';}).join('');
+        dailySvg.innerHTML=dgrid+'<path d="'+dline(dTarget)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+dline(dActual)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+ddots+dlabels;
+      }
+      dailyPut('revenueDailyTrendNote','Periode '+dailyKeys[0]+' s.d. '+todayKey+'. Nilai aktual berdasarkan transaksi pemasukan kantong usaha; hari tanpa transaksi = Rp0.');
       const actual=values[11]||0, pct=actual/target*100, remaining=Math.max(0,target-actual);
       const projection=day?actual/day*daysInMonth:0, dailyNeed=remaining/Math.max(1,daysInMonth-day+1);
       const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
