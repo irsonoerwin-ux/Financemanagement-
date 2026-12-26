@@ -2102,6 +2102,26 @@ body.authenticated #authGate{display:none}
 #authMessage{min-height:18px;margin:12px 0 0;color:#BE123C;font-size:11px}
 #cloudLogout{border:1px solid var(--border);background:#F8FAFC;color:var(--text-main);border-radius:999px;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer}
 
+    /* KPI Omzet Dapur Kita — tambahan terisolasi */
+    .revenue-kpi-card{background:linear-gradient(145deg,#101B2D,#17283B);border:1px solid rgba(52,211,153,.28);border-radius:18px;padding:16px;margin:14px 0;color:#F8FAFC;box-shadow:0 10px 24px rgba(2,6,23,.14)}
+    .revenue-kpi-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+    .revenue-kpi-title{font-size:13px;font-weight:800}.revenue-kpi-caption{font-size:10px;color:#94A3B8;margin-top:4px}
+    .revenue-kpi-target{font-size:21px;font-weight:800;color:#6EE7B7;margin-top:5px}
+    .revenue-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px}
+    .revenue-kpi-metric{background:rgba(255,255,255,.055);border:1px solid rgba(148,163,184,.13);border-radius:12px;padding:10px;min-width:0}
+    .revenue-kpi-metric span{display:block;font-size:9px;color:#A7B4C5;margin-bottom:5px}
+    .revenue-kpi-metric strong{font-size:13px;color:#F8FAFC;overflow-wrap:anywhere}
+    .revenue-kpi-progress{height:8px;border-radius:99px;background:#334155;overflow:hidden;margin:8px 0 5px}
+    .revenue-kpi-progress>span{display:block;height:100%;width:0;background:linear-gradient(90deg,#10B981,#6EE7B7);border-radius:99px}
+    .revenue-kpi-progress-note{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#A7B4C5}
+    .revenue-kpi-chart-wrap{margin-top:14px;padding-top:12px;border-top:1px solid rgba(148,163,184,.16)}
+    .revenue-kpi-chart-title{font-size:11px;font-weight:800;margin-bottom:8px}
+    .revenue-kpi-chart{width:100%;height:150px;display:block;overflow:visible}
+    .revenue-kpi-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:#CBD5E1;margin-top:5px}
+    .revenue-kpi-legend i{display:inline-block;width:13px;height:3px;border-radius:3px;margin-right:5px;vertical-align:middle}
+    .revenue-kpi-foot{font-size:9px;color:#94A3B8;line-height:1.5;margin-top:8px}
+    @media(min-width:700px){.revenue-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 </style>
   <!-- Pages deployment refresh: 2026-12-22 -->
 </head>
@@ -2206,6 +2226,27 @@ body.authenticated #authGate{display:none}
         <div class="business-cash-card-value num" id="businessCashBalance">Rp 0</div>
         <div class="business-cash-card-note">Gabungan kas usaha yang tercatat • Tunai, rekening &amp; QRIS diterima</div>
       </div>
+
+      <section class="revenue-kpi-card" id="revenueKpiCard" aria-live="polite">
+        <div class="revenue-kpi-head">
+          <div><div class="revenue-kpi-title">KPI OMZET DAPUR KITA</div><div class="revenue-kpi-caption">Target bulanan • Operasional 30 hari</div><div class="revenue-kpi-target num" id="revenueKpiTarget">Rp 4.000.000</div></div>
+          <span style="font-size:9px;color:#6EE7B7;border:1px solid rgba(110,231,183,.35);border-radius:99px;padding:5px 8px;white-space:nowrap">TARGET</span>
+        </div>
+        <div class="revenue-kpi-grid">
+          <div class="revenue-kpi-metric"><span>Realisasi bulan ini</span><strong class="num" id="revenueKpiActual">Rp 0</strong></div>
+          <div class="revenue-kpi-metric"><span>Pencapaian target</span><strong class="num" id="revenueKpiAchievement">0%</strong></div>
+          <div class="revenue-kpi-metric"><span>Sisa target</span><strong class="num" id="revenueKpiRemaining">Rp 4.000.000</strong></div>
+          <div class="revenue-kpi-metric"><span>Proyeksi akhir bulan</span><strong class="num" id="revenueKpiProjection">Rp 0</strong></div>
+        </div>
+        <div class="revenue-kpi-progress"><span id="revenueKpiProgress"></span></div>
+        <div class="revenue-kpi-progress-note"><span id="revenueKpiProgressLabel">0% dari target</span><span id="revenueKpiDailyNeed">Kebutuhan harian: Rp 133.333</span></div>
+        <div class="revenue-kpi-chart-wrap">
+          <div class="revenue-kpi-chart-title">Tren omzet 12 bulan terakhir</div>
+          <svg class="revenue-kpi-chart" id="revenueKpiTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik tren target dan realisasi omzet 12 bulan terakhir"></svg>
+          <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i>Target Rp4 juta</span><span><i style="background:#38BDF8"></i>Realisasi omzet</span></div>
+          <div class="revenue-kpi-foot" id="revenueKpiTrendNote">Bulan tanpa transaksi ditampilkan Rp0.</div>
+        </div>
+      </section>
 
       <div class="range-pills">
         <button class="range-pill active" data-range="daily" onclick="setDashRange('daily')">Harian</button>
@@ -3786,6 +3827,45 @@ body.authenticated #authGate{display:none}
       });
     }
 
+    function renderRevenueKPI() {
+      const target = 4000000;
+      const now = new Date();
+      const currentYear = now.getFullYear(), currentMonth = now.getMonth(), day = now.getDate();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const keys = [], values = [];
+      for (let offset=11; offset>=0; offset--) {
+        const d = new Date(currentYear, currentMonth-offset, 1);
+        keys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));
+        values.push(0);
+      }
+      const indexByMonth = new Map(keys.map((key,i)=>[key,i]));
+      (state.transactions||[]).forEach(t=>{
+        if(t.pocket!=='usaha'||t.type!=='in'||!t.date)return;
+        const i=indexByMonth.get(String(t.date).slice(0,7));
+        if(i!==undefined) values[i]+=Number(t.amount)||0;
+      });
+      const actual=values[11]||0, pct=actual/target*100, remaining=Math.max(0,target-actual);
+      const projection=day?actual/day*daysInMonth:0, dailyNeed=remaining/Math.max(1,daysInMonth-day+1);
+      const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+      put('revenueKpiTarget',rp(target));put('revenueKpiActual',rp(actual));
+      put('revenueKpiAchievement',pct.toFixed(1).replace('.',',')+'%');
+      put('revenueKpiRemaining',rp(remaining));put('revenueKpiProjection',rp(Math.round(projection)));
+      put('revenueKpiProgressLabel',Math.min(100,pct).toFixed(1).replace('.',',')+'% dari target');
+      put('revenueKpiDailyNeed','Kebutuhan harian: '+rp(Math.ceil(dailyNeed)));
+      const bar=document.getElementById('revenueKpiProgress');if(bar)bar.style.width=Math.min(100,Math.max(0,pct))+'%';
+      const svg=document.getElementById('revenueKpiTrend');if(!svg)return;
+      const w=360,h=150,left=8,right=8,top=12,bottom=22,max=Math.max(target*1.15,...values,1);
+      const x=i=>left+i*(w-left-right)/11,y=v=>top+(h-top-bottom)*(1-v/max);
+      const line=pts=>pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+      const targetPts=keys.map((_,i)=>({x:x(i),y:y(target)})),actualPts=values.map((v,i)=>({x:x(i),y:y(v)}));
+      const grid=[.25,.5,.75,1].map(f=>{const gy=(top+(h-top-bottom)*(1-f)).toFixed(1);return '<line x1="0" y1="'+gy+'" x2="'+w+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('');
+      const dots=actualPts.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" fill="#38BDF8"><title>'+keys[i]+': '+rp(values[i])+'</title></circle>').join('');
+      const targetDots=targetPts.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="2" fill="#6EE7B7"/>').join('');
+      const labels=keys.map((key,i)=>{if(i%2&&i!==11)return '';const a=key.split('-');const label=new Date(+a[0],+a[1]-1,1).toLocaleDateString('id-ID',{month:'short'});return '<text x="'+x(i).toFixed(1)+'" y="145" fill="#94A3B8" font-size="8" text-anchor="middle">'+label+'</text>';}).join('');
+      svg.innerHTML=grid+'<path d="'+line(targetPts)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+line(actualPts)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+targetDots+dots+labels;
+      put('revenueKpiTrendNote','Periode '+keys[0]+' s.d. '+keys[11]+'. Bulan tanpa transaksi ditampilkan Rp0; proyeksi memakai rata-rata omzet harian bulan berjalan.');
+    }
+
     function renderAnalyticsDashboard() {
       const txs = getFilteredTransactionsForDash();
       let totalIn = 0;
@@ -4175,6 +4255,7 @@ body.authenticated #authGate{display:none}
       } else {
         insight.innerHTML = `💡 Belum cukup data pada periode <strong>${rangeLabels[dashRange]}</strong> untuk analisis otomatis.`;
       }
+      renderRevenueKPI();
     }
 
     /* ========== EDIT TANGGAL & JAM TRANSAKSI ========== */
