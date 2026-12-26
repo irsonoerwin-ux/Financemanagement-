@@ -2250,11 +2250,7 @@ body.authenticated #authGate{display:none}
             <div class="revenue-kpi-chart-title">Tren omzet harian · 7 hari terakhir</div>
             <svg class="revenue-kpi-chart" id="revenueDailyTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik omzet aktual per hari selama 7 hari terakhir dibanding target harian Rp133.333"></svg>
             <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i><span id="revenueDailyTargetLegend">Target harian Rp133.333</span></span><span><i style="background:#38BDF8"></i>Realisasi harian</span></div>
-            <div class="revenue-kpi-foot" id="revenueDailyTrendNote">Setiap titik mewakili satu hari. Rincian nominal 30 hari tersedia di bawah grafik.</div>
-            <div class="revenue-kpi-daily-detail">
-              <div class="revenue-kpi-chart-title">Rincian omzet 30 hari</div>
-              <div class="revenue-kpi-daily-list" id="revenueDailyDetailList"></div>
-            </div>
+            <div class="revenue-kpi-foot" id="revenueDailyTrendNote">Setiap titik mewakili satu hari. Nominal omzet dibaca melalui skala grafik.</div>
           </div>
           <div class="revenue-kpi-metric"><span>Target mingguan (rata-rata)</span><strong class="num">Rp 1.000.000</strong></div>
           <div class="revenue-kpi-metric"><span>Pencapaian target</span><strong class="num" id="revenueKpiAchievement">0%</strong></div>
@@ -3890,13 +3886,6 @@ body.authenticated #authGate{display:none}
       dailyPut('revenueDailyActual',rp(todayActual));
       dailyPut('revenueDailyAchievement',todayPct.toFixed(1).replace('.',',')+'%');
       dailyPut('revenueDailyRemaining',rp(todayRemaining));
-      const dailyDetail=document.getElementById('revenueDailyDetailList');
-      if(dailyDetail){
-        dailyDetail.innerHTML=dailyKeys.map((key,i)=>{
-          const dayLabel=String(Number(key.slice(8))).padStart(2,'0')+'/'+key.slice(5,7);
-          return '<div class="revenue-kpi-daily-item"><span>Hari '+(i+1)+' · '+dayLabel+'</span><strong class="num">'+rp(dailyValues[i])+'</strong></div>';
-        }).join('');
-      }
       // Grafik KPI menampilkan 7 tanggal terakhir, satu titik = satu hari.
       const trendKeys=dailyKeys.slice(-7),trendValues=dailyValues.slice(-7);
       dailyPut('revenueDailyTargetLegend','Target harian '+rp(Math.round(dailyTarget)));
@@ -3921,7 +3910,7 @@ body.authenticated #authGate{display:none}
         }).join('');
         dailySvg.innerHTML=dgrid+'<path d="'+dline(dTarget)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+dline(dActual)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+ddots+dvalueLabels+dlabels;
       }
-      dailyPut('revenueDailyTrendNote','Periode '+trendKeys[0]+' s.d. '+todayKey+'. Grafik menampilkan 7 hari kalender terakhir, satu titik per hari; target tetap '+rp(Math.round(dailyTarget))+' per hari. Rincian 30 nominal harian tersedia di bawah grafik; hari tanpa transaksi = Rp0.');
+      dailyPut('revenueDailyTrendNote','Periode '+trendKeys[0]+' s.d. '+todayKey+'. Grafik menampilkan 7 hari kalender terakhir, satu titik per hari; nominal omzet dibaca melalui skala grafik dan target tetap '+rp(Math.round(dailyTarget))+' per hari. Hari tanpa transaksi = Rp0.');
       const actual=values[11]||0, pct=actual/target*100, remaining=Math.max(0,target-actual);
       const projection=day?actual/day*daysInMonth:0, dailyNeed=remaining/Math.max(1,daysInMonth-day+1);
       const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
