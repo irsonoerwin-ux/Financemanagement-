@@ -2238,7 +2238,7 @@ body.authenticated #authGate{display:none}
           <span style="font-size:9px;color:#6EE7B7;border:1px solid rgba(110,231,183,.35);border-radius:99px;padding:5px 8px;white-space:nowrap">TARGET</span>
         </div>
         <div class="revenue-kpi-grid">
-          <div class="revenue-kpi-metric"><span>Realisasi bulan ini</span><strong class="num" id="revenueKpiActual">Rp 0</strong></div>
+          <div class="revenue-kpi-metric"><span>Omzet terealisasi bulan ini</span><strong class="num" id="revenueKpiActual">Rp 0</strong></div>
           <div class="revenue-kpi-metric" style="grid-column:1/-1">
             <span>Komposisi KPI Target Harian</span>
             <div class="revenue-kpi-grid" style="margin:8px 0 10px">
@@ -2253,11 +2253,11 @@ body.authenticated #authGate{display:none}
             <div class="revenue-kpi-foot" id="revenueDailyTrendNote">Setiap titik mewakili satu hari. Nominal omzet dibaca melalui skala grafik.</div>
           </div>
           <div class="revenue-kpi-metric"><span>Target mingguan (rata-rata)</span><strong class="num">Rp 1.000.000</strong></div>
-          <div class="revenue-kpi-metric"><span>Pencapaian target</span><strong class="num" id="revenueKpiAchievement">0%</strong></div>
-          <div class="revenue-kpi-metric"><span>Sisa target</span><strong class="num" id="revenueKpiRemaining">Rp 4.000.000</strong></div>
+          <div class="revenue-kpi-metric"><span>Pencapaian target bulanan</span><strong class="num" id="revenueKpiAchievement">0%</strong></div>
+          <div class="revenue-kpi-metric"><span>Sisa target bulanan</span><strong class="num" id="revenueKpiRemaining">Rp 4.000.000</strong></div>
           <div class="revenue-kpi-metric"><span>Proyeksi akhir bulan</span><strong class="num" id="revenueKpiProjection">Rp 0</strong></div>
         </div>
-        <div class="revenue-kpi-progress"><span id="revenueKpiProgress"></span></div>
+        <div class="revenue-kpi-progress" role="progressbar" aria-label="Pencapaian target omzet bulanan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="revenueKpiProgress"></span></div>
         <div class="revenue-kpi-progress-note"><span id="revenueKpiProgressLabel">0% dari target</span><span id="revenueKpiDailyNeed">Kebutuhan harian: Rp 133.333</span></div>
         <div class="revenue-kpi-chart-wrap">
           <div class="revenue-kpi-chart-title">Tren omzet 12 bulan terakhir</div>
@@ -3919,7 +3919,7 @@ body.authenticated #authGate{display:none}
       put('revenueKpiRemaining',rp(remaining));put('revenueKpiProjection',rp(Math.round(projection)));
       put('revenueKpiProgressLabel',Math.min(100,pct).toFixed(1).replace('.',',')+'% dari target');
       put('revenueKpiDailyNeed','Kebutuhan harian: '+rp(Math.ceil(dailyNeed)));
-      const bar=document.getElementById('revenueKpiProgress');if(bar)bar.style.width=Math.min(100,Math.max(0,pct))+'%';
+      const bar=document.getElementById('revenueKpiProgress');if(bar)bar.style.width=Math.min(100,Math.max(0,pct))+'%';const progressTrack=bar&&bar.parentElement;if(progressTrack){progressTrack.setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,pct)).toFixed(1)));progressTrack.setAttribute('aria-valuetext',pct.toFixed(1).replace('.',',')+'% dari target omzet '+rp(target));}
       const svg=document.getElementById('revenueKpiTrend');if(!svg)return;
       const w=360,h=150,left=8,right=8,top=12,bottom=22,max=Math.max(target*1.15,...values,1);
       const x=i=>left+i*(w-left-right)/11,y=v=>top+(h-top-bottom)*(1-v/max);
