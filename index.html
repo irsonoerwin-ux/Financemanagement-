@@ -2238,7 +2238,7 @@ body.authenticated #authGate{display:none}
           <span style="font-size:9px;color:#6EE7B7;border:1px solid rgba(110,231,183,.35);border-radius:99px;padding:5px 8px;white-space:nowrap">TARGET</span>
         </div>
         <div class="revenue-kpi-grid">
-          <div class="revenue-kpi-metric"><span>Omzet terealisasi bulan ini</span><strong class="num" id="revenueKpiActual">Rp 0</strong></div>
+          <div class="revenue-kpi-metric"><span>Pemasukan bersih terealisasi bulan ini</span><strong class="num" id="revenueKpiActual">Rp 0</strong></div>
           <div class="revenue-kpi-metric" style="grid-column:1/-1">
             <span>Komposisi KPI Target Harian</span>
             <div class="revenue-kpi-grid" style="margin:8px 0 10px">
@@ -2249,7 +2249,7 @@ body.authenticated #authGate{display:none}
             </div>
             <div class="revenue-kpi-chart-title">Tren omzet harian · 10 hari terakhir</div>
             <svg class="revenue-kpi-chart" id="revenueDailyTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik omzet aktual per hari selama 10 hari terakhir dibanding target harian Rp133.333"></svg>
-            <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i><span id="revenueDailyTargetLegend">Target harian Rp133.333</span></span><span><i style="background:#38BDF8"></i>Realisasi harian</span></div>
+            <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i><span id="revenueDailyTargetLegend">Target harian Rp133.333</span></span><span><i style="background:#38BDF8"></i>Realisasi bersih harian</span></div>
             <div class="revenue-kpi-foot" id="revenueDailyTrendNote">Setiap titik mewakili satu hari. Nominal omzet dibaca melalui skala grafik.</div>
           </div>
           <div class="revenue-kpi-metric"><span>Target mingguan (rata-rata)</span><strong class="num">Rp 1.000.000</strong></div>
@@ -2262,7 +2262,7 @@ body.authenticated #authGate{display:none}
         <div class="revenue-kpi-chart-wrap">
           <div class="revenue-kpi-chart-title">Tren omzet 12 bulan terakhir</div>
           <svg class="revenue-kpi-chart" id="revenueKpiTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik tren target dan realisasi omzet 12 bulan terakhir"></svg>
-          <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i>Target Rp4 juta</span><span><i style="background:#38BDF8"></i>Realisasi omzet</span></div>
+          <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i>Target Rp4 juta</span><span><i style="background:#38BDF8"></i>Realisasi bersih</span></div>
           <div class="revenue-kpi-foot" id="revenueKpiTrendNote">Bulan tanpa transaksi ditampilkan Rp0.</div>
         </div>
       </section>
@@ -3859,9 +3859,9 @@ body.authenticated #authGate{display:none}
       }
       const indexByMonth = new Map(keys.map((key,i)=>[key,i]));
       (state.transactions||[]).forEach(t=>{
-        if(t.pocket!=='usaha'||t.type!=='in'||!t.date)return;
+        if(t.pocket!=='usaha'||!t.date||(t.type!=='in'&&t.type!=='out'))return;
         const i=indexByMonth.get(String(t.date).slice(0,7));
-        if(i!==undefined) values[i]+=Number(t.amount)||0;
+        if(i!==undefined) values[i]+=(t.type==='in'?1:-1)*(Number(t.amount)||0);
       });
       // KPI harian: agregasi pemasukan usaha per tanggal untuk 30 hari terakhir.
       const dailyTarget = target / 30;
@@ -3874,9 +3874,9 @@ body.authenticated #authGate{display:none}
       }
       const dailyIndex=new Map(dailyKeys.map((key,i)=>[key,i]));
       (state.transactions||[]).forEach(t=>{
-        if(t.pocket!=='usaha'||t.type!=='in'||!t.date)return;
+        if(t.pocket!=='usaha'||(t.type!=='in'&&t.type!=='out')||!t.date)return;
         const idx=dailyIndex.get(String(t.date).slice(0,10));
-        if(idx!==undefined)dailyValues[idx]+=Number(t.amount)||0;
+        if(idx!==undefined)dailyValues[idx]+=(t.type==='in'?1:-1)*(Number(t.amount)||0);
       });
       const todayKey=dailyKeys[29], todayActual=dailyValues[29]||0;
       const todayPct=todayActual/dailyTarget*100, todayRemaining=Math.max(0,dailyTarget-todayActual);
@@ -3910,7 +3910,7 @@ body.authenticated #authGate{display:none}
         }).join('');
         dailySvg.innerHTML=dgrid+'<path d="'+dline(dTarget)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+dline(dActual)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+ddots+dvalueLabels+dlabels;
       }
-      dailyPut('revenueDailyTrendNote','Periode '+trendKeys[0]+' s.d. '+todayKey+'. Grafik menampilkan 10 hari kalender terakhir, satu titik per hari; nominal omzet dibaca melalui skala grafik dan target tetap '+rp(Math.round(dailyTarget))+' per hari. Hari tanpa transaksi = Rp0.');
+      dailyPut('revenueDailyTrendNote','Periode '+trendKeys[0]+' s.d. '+todayKey+'. Grafik menampilkan pemasukan dikurangi seluruh pengeluaran usaha per hari; target tetap '+rp(Math.round(dailyTarget))+' per hari. Hari tanpa transaksi = Rp0.');
       const actual=values[11]||0, pct=actual/target*100, remaining=Math.max(0,target-actual);
       const projection=day?actual/day*daysInMonth:0, dailyNeed=remaining/Math.max(1,daysInMonth-day+1);
       const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
@@ -3930,7 +3930,7 @@ body.authenticated #authGate{display:none}
       const targetDots=targetPts.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="2" fill="#6EE7B7"/>').join('');
       const labels=keys.map((key,i)=>{if(i%2&&i!==11)return '';const a=key.split('-');const label=new Date(+a[0],+a[1]-1,1).toLocaleDateString('id-ID',{month:'short'});return '<text x="'+x(i).toFixed(1)+'" y="145" fill="#94A3B8" font-size="8" text-anchor="middle">'+label+'</text>';}).join('');
       svg.innerHTML=grid+'<path d="'+line(targetPts)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+line(actualPts)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+targetDots+dots+labels;
-      put('revenueKpiTrendNote','Periode '+keys[0]+' s.d. '+keys[11]+'. Bulan tanpa transaksi ditampilkan Rp0; proyeksi memakai rata-rata omzet harian bulan berjalan.');
+      put('revenueKpiTrendNote','Periode '+keys[0]+' s.d. '+keys[11]+'. Bulan tanpa transaksi ditampilkan Rp0; realisasi bersih dihitung dari seluruh pemasukan usaha dikurangi seluruh pengeluaran usaha. Proyeksi memakai rata-rata bersih harian bulan berjalan.');
     }
 
     function renderAnalyticsDashboard() {
