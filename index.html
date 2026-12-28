@@ -2116,7 +2116,7 @@ body.authenticated #authGate{display:none}
     .revenue-kpi-progress-note{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#A7B4C5}
     .revenue-kpi-chart-wrap{margin-top:14px;padding-top:12px;border-top:1px solid rgba(148,163,184,.16)}
     .revenue-kpi-chart-title{font-size:11px;font-weight:800;margin-bottom:8px}
-    .revenue-kpi-chart{width:100%;height:150px;display:block;overflow:visible}
+    .revenue-kpi-chart{width:100%;height:150px;display:block;overflow:hidden}
     .revenue-kpi-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:#CBD5E1;margin-top:5px}
     .revenue-kpi-legend i{display:inline-block;width:13px;height:3px;border-radius:3px;margin-right:5px;vertical-align:middle}
     .revenue-kpi-foot{font-size:9px;color:#94A3B8;line-height:1.5;margin-top:8px}
@@ -3891,12 +3891,15 @@ body.authenticated #authGate{display:none}
       dailyPut('revenueDailyTargetLegend','Target harian '+rp(Math.round(dailyTarget)));
       const dailySvg=document.getElementById('revenueDailyTrend');
       if(dailySvg){
-        const dw=360,dh=150,dl=16,dr=16,dt=18,db=25,dmax=Math.max(dailyTarget*1.2,...trendValues,1);
-        const dx=i=>dl+i*(dw-dl-dr)/9,dy=v=>dt+(dh-dt-db)*(1-v/dmax);
+        const dw=360,dh=150,dl=16,dr=16,dt=18,db=25;
+        const dmin=Math.min(0,...trendValues),dmax=Math.max(dailyTarget*1.2,0,...trendValues);
+        const dspan=Math.max(1,dmax-dmin),dlo=dmin-dspan*.08,dhi=dmax+dspan*.08;
+        const dx=i=>dl+i*(dw-dl-dr)/9,dy=v=>dt+(dh-dt-db)*(dhi-v)/(dhi-dlo);
         const dline=pts=>pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
         const dTarget=trendValues.map((_,i)=>({x:dx(i),y:dy(dailyTarget)}));
         const dActual=trendValues.map((v,i)=>({x:dx(i),y:dy(v)}));
-        const dgrid=[.25,.5,.75,1].map(f=>{const gy=(dt+(dh-dt-db)*(1-f)).toFixed(1);return '<line x1="0" y1="'+gy+'" x2="'+dw+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('');
+        const dzero=dy(0);
+        const dgrid=[.25,.5,.75].map(f=>{const gy=(dt+(dh-dt-db)*f).toFixed(1);return '<line x1="0" y1="'+gy+'" x2="'+dw+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('')+'<line x1="0" y1="'+dzero.toFixed(1)+'" x2="'+dw+'" y2="'+dzero.toFixed(1)+'" stroke="rgba(226,232,240,.5)" stroke-width="1"/>';
         const ddots=dActual.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" fill="#38BDF8"><title>'+trendKeys[i]+': '+rp(trendValues[i])+'</title></circle>').join('');
         const dvalueLabels=dActual.map((p,i)=>{
           const amount=trendValues[i];
@@ -3908,7 +3911,7 @@ body.authenticated #authGate{display:none}
           const a=key.split('-'),label=String(Number(a[2]))+'/'+a[1];
           return '<text x="'+dx(i).toFixed(1)+'" y="145" fill="#94A3B8" font-size="8" text-anchor="middle">'+label+'</text>';
         }).join('');
-        dailySvg.innerHTML=dgrid+'<path d="'+dline(dTarget)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+dline(dActual)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+ddots+dvalueLabels+dlabels;
+        dailySvg.innerHTML='<defs><clipPath id="dailyTrendClip"><rect x="'+dl+'" y="'+dt+'" width="'+(dw-dl-dr)+'" height="'+(dh-dt-db)+'"/></clipPath></defs>'+dgrid+'<g clip-path="url(#dailyTrendClip)"><path d="'+dline(dTarget)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+dline(dActual)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+ddots+'</g>'+dvalueLabels+dlabels;
       }
       dailyPut('revenueDailyTrendNote','Periode '+trendKeys[0]+' s.d. '+todayKey+'. Grafik menampilkan pemasukan dikurangi seluruh pengeluaran usaha per hari; target tetap '+rp(Math.round(dailyTarget))+' per hari. Hari tanpa transaksi = Rp0.');
       const actual=values[11]||0, pct=actual/target*100, remaining=Math.max(0,target-actual);
@@ -3921,15 +3924,17 @@ body.authenticated #authGate{display:none}
       put('revenueKpiDailyNeed','Kebutuhan harian: '+rp(Math.ceil(dailyNeed)));
       const bar=document.getElementById('revenueKpiProgress');if(bar)bar.style.width=Math.min(100,Math.max(0,pct))+'%';const progressTrack=bar&&bar.parentElement;if(progressTrack){progressTrack.setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,pct)).toFixed(1)));progressTrack.setAttribute('aria-valuetext',pct.toFixed(1).replace('.',',')+'% dari target omzet '+rp(target));}
       const svg=document.getElementById('revenueKpiTrend');if(!svg)return;
-      const w=360,h=150,left=8,right=8,top=12,bottom=22,max=Math.max(target*1.15,...values,1);
-      const x=i=>left+i*(w-left-right)/11,y=v=>top+(h-top-bottom)*(1-v/max);
+      const w=360,h=150,left=8,right=8,top=12,bottom=22;
+      const minValue=Math.min(0,...values),maxValue=Math.max(target*1.15,0,...values);
+      const valueSpan=Math.max(1,maxValue-minValue),yMin=minValue-valueSpan*.08,yMax=maxValue+valueSpan*.08;
+      const x=i=>left+i*(w-left-right)/11,y=v=>top+(h-top-bottom)*(yMax-v)/(yMax-yMin);
       const line=pts=>pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
       const targetPts=keys.map((_,i)=>({x:x(i),y:y(target)})),actualPts=values.map((v,i)=>({x:x(i),y:y(v)}));
-      const grid=[.25,.5,.75,1].map(f=>{const gy=(top+(h-top-bottom)*(1-f)).toFixed(1);return '<line x1="0" y1="'+gy+'" x2="'+w+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('');
+      const zeroY=y(0),grid=[.25,.5,.75].map(f=>{const gy=(top+(h-top-bottom)*f).toFixed(1);return '<line x1="0" y1="'+gy+'" x2="'+w+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('')+'<line x1="0" y1="'+zeroY.toFixed(1)+'" x2="'+w+'" y2="'+zeroY.toFixed(1)+'" stroke="rgba(226,232,240,.5)" stroke-width="1"/>';
       const dots=actualPts.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" fill="#38BDF8"><title>'+keys[i]+': '+rp(values[i])+'</title></circle>').join('');
       const targetDots=targetPts.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="2" fill="#6EE7B7"/>').join('');
       const labels=keys.map((key,i)=>{if(i%2&&i!==11)return '';const a=key.split('-');const label=new Date(+a[0],+a[1]-1,1).toLocaleDateString('id-ID',{month:'short'});return '<text x="'+x(i).toFixed(1)+'" y="145" fill="#94A3B8" font-size="8" text-anchor="middle">'+label+'</text>';}).join('');
-      svg.innerHTML=grid+'<path d="'+line(targetPts)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+line(actualPts)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+targetDots+dots+labels;
+      svg.innerHTML='<defs><clipPath id="monthlyTrendClip"><rect x="'+left+'" y="'+top+'" width="'+(w-left-right)+'" height="'+(h-top-bottom)+'"/></clipPath></defs>'+grid+'<g clip-path="url(#monthlyTrendClip)"><path d="'+line(targetPts)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+line(actualPts)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+targetDots+dots+'</g>'+labels;
       put('revenueKpiTrendNote','Periode '+keys[0]+' s.d. '+keys[11]+'. Bulan tanpa transaksi ditampilkan Rp0; realisasi bersih dihitung dari seluruh pemasukan usaha dikurangi seluruh pengeluaran usaha. Proyeksi memakai rata-rata bersih harian bulan berjalan.');
     }
 
