@@ -2260,9 +2260,9 @@ body.authenticated #authGate{display:none}
         <div class="revenue-kpi-progress" role="progressbar" aria-label="Pencapaian target omzet bulanan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="revenueKpiProgress"></span></div>
         <div class="revenue-kpi-progress-note"><span id="revenueKpiProgressLabel">0% dari target</span><span id="revenueKpiDailyNeed">Kebutuhan harian: Rp 133.333</span></div>
         <div class="revenue-kpi-chart-wrap">
-          <div class="revenue-kpi-chart-title">Tren omzet 12 bulan terakhir</div>
+          <div class="revenue-kpi-chart-title">Tren arus kas bersih · 12 bulan terakhir</div>
           <svg class="revenue-kpi-chart" id="revenueKpiTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik tren target dan realisasi omzet 12 bulan terakhir"></svg>
-          <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i>Target Rp4 juta</span><span><i style="background:#38BDF8"></i>Realisasi bersih</span></div>
+          <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i>Target Rp4 juta</span><span><i style="background:linear-gradient(90deg,#38BDF8,#A78BFA)"></i>Realisasi bersih hologram</span><span><i style="background:#FB7185"></i>Nilai negatif</span></div>
           <div class="revenue-kpi-foot" id="revenueKpiTrendNote">Bulan tanpa transaksi ditampilkan Rp0.</div>
         </div>
       </section>
@@ -3939,10 +3939,11 @@ body.authenticated #authGate{display:none}
       const line=pts=>pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
       const targetPts=keys.map((_,i)=>({x:x(i),y:y(target)})),actualPts=values.map((v,i)=>({x:x(i),y:y(v)}));
       const zeroY=y(0),grid=[.25,.5,.75].map(f=>{const gy=(top+(h-top-bottom)*f).toFixed(1);return '<line x1="0" y1="'+gy+'" x2="'+w+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('')+'<line x1="0" y1="'+zeroY.toFixed(1)+'" x2="'+w+'" y2="'+zeroY.toFixed(1)+'" stroke="rgba(226,232,240,.5)" stroke-width="1"/>';
-      const dots=actualPts.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" fill="#38BDF8"><title>'+keys[i]+': '+rp(values[i])+'</title></circle>').join('');
+      const areaPath=line(actualPts)+' L '+actualPts[actualPts.length-1].x.toFixed(1)+' '+zeroY.toFixed(1)+' L '+actualPts[0].x.toFixed(1)+' '+zeroY.toFixed(1)+' Z';
+      const dots=actualPts.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" fill="'+(values[i]<0?'#FB7185':'#A5F3FC')+'" stroke="#0B1220" stroke-width="1"><title>'+keys[i]+': '+rp(values[i])+'</title></circle>').join('');
       const targetDots=targetPts.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="2" fill="#6EE7B7"/>').join('');
       const labels=keys.map((key,i)=>{if(i%2&&i!==11)return '';const a=key.split('-');const label=new Date(+a[0],+a[1]-1,1).toLocaleDateString('id-ID',{month:'short'});return '<text x="'+x(i).toFixed(1)+'" y="145" fill="#94A3B8" font-size="8" text-anchor="middle">'+label+'</text>';}).join('');
-      svg.innerHTML='<defs><clipPath id="monthlyTrendClip"><rect x="'+left+'" y="'+top+'" width="'+(w-left-right)+'" height="'+(h-top-bottom)+'"/></clipPath></defs>'+grid+'<g clip-path="url(#monthlyTrendClip)"><path d="'+line(targetPts)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+line(actualPts)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+targetDots+dots+'</g>'+labels;
+      svg.innerHTML='<defs><linearGradient id="holoAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22D3EE" stop-opacity=".48"/><stop offset="55%" stop-color="#6366F1" stop-opacity=".20"/><stop offset="100%" stop-color="#A855F7" stop-opacity=".04"/></linearGradient><linearGradient id="holoAreaLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#22D3EE"/><stop offset="100%" stop-color="#A78BFA"/></linearGradient><filter id="holoAreaGlow" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><clipPath id="monthlyTrendClip"><rect x="'+left+'" y="'+top+'" width="'+(w-left-right)+'" height="'+(h-top-bottom)+'"/></clipPath></defs>'+grid+'<g clip-path="url(#monthlyTrendClip)"><path d="'+areaPath+'" fill="url(#holoAreaFill)" stroke="none"/><path d="'+line(targetPts)+'" fill="none" stroke="#6EE7B7" stroke-width="1.8" stroke-dasharray="5 4" opacity=".9"/><path d="'+line(actualPts)+'" fill="none" stroke="url(#holoAreaLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#holoAreaGlow)"/>'+targetDots+dots+'</g>'+labels;
       put('revenueKpiTrendNote','Periode '+keys[0]+' s.d. '+keys[11]+'. Bulan tanpa transaksi ditampilkan Rp0; realisasi bersih dihitung dari seluruh pemasukan usaha dikurangi seluruh pengeluaran usaha. Proyeksi memakai rata-rata bersih harian bulan berjalan.');
     }
 
