@@ -2247,9 +2247,9 @@ body.authenticated #authGate{display:none}
               <div class="revenue-kpi-metric"><span>Pencapaian harian</span><strong class="num" id="revenueDailyAchievement">0%</strong></div>
               <div class="revenue-kpi-metric"><span>Sisa target hari ini</span><strong class="num" id="revenueDailyRemaining">Rp 133.333</strong></div>
             </div>
-            <div class="revenue-kpi-chart-title">Tren omzet harian · 10 hari terakhir</div>
-            <svg class="revenue-kpi-chart" id="revenueDailyTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik omzet aktual per hari selama 10 hari terakhir dibanding target harian Rp133.333"></svg>
-            <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i><span id="revenueDailyTargetLegend">Target harian Rp133.333</span></span><span><i style="background:#38BDF8"></i>Realisasi bersih harian</span></div>
+            <div class="revenue-kpi-chart-title">Arus kas bersih harian · 10 hari terakhir</div>
+            <svg class="revenue-kpi-chart" id="revenueDailyTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik batang arus kas bersih harian; batang positif menunjukkan surplus dan batang negatif menunjukkan defisit"></svg>
+            <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i><span id="revenueDailyTargetLegend">Target harian Rp133.333</span></span><span><i style="background:#34D399;height:9px;width:8px"></i>Surplus bersih</span><span><i style="background:#FB7185;height:9px;width:8px"></i>Defisit bersih</span></div>
             <div class="revenue-kpi-foot" id="revenueDailyTrendNote">Setiap titik mewakili satu hari. Nominal omzet dibaca melalui skala grafik.</div>
           </div>
           <div class="revenue-kpi-metric"><span>Target mingguan (rata-rata)</span><strong class="num">Rp 1.000.000</strong></div>
@@ -3894,26 +3894,28 @@ body.authenticated #authGate{display:none}
         const dw=360,dh=150,dl=16,dr=16,dt=18,db=25;
         const dmin=Math.min(0,...trendValues),dmax=Math.max(dailyTarget*1.2,0,...trendValues);
         const dspan=Math.max(1,dmax-dmin),dlo=dmin-dspan*.08,dhi=dmax+dspan*.08;
-        const dx=i=>dl+i*(dw-dl-dr)/9,dy=v=>dt+(dh-dt-db)*(dhi-v)/(dhi-dlo);
-        const dline=pts=>pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
-        const dTarget=trendValues.map((_,i)=>({x:dx(i),y:dy(dailyTarget)}));
-        const dActual=trendValues.map((v,i)=>({x:dx(i),y:dy(v)}));
-        const dzero=dy(0);
-        const dgrid=[.25,.5,.75].map(f=>{const gy=(dt+(dh-dt-db)*f).toFixed(1);return '<line x1="0" y1="'+gy+'" x2="'+dw+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('')+'<line x1="0" y1="'+dzero.toFixed(1)+'" x2="'+dw+'" y2="'+dzero.toFixed(1)+'" stroke="rgba(226,232,240,.5)" stroke-width="1"/>';
-        const ddots=dActual.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" fill="#38BDF8"><title>'+trendKeys[i]+': '+rp(trendValues[i])+'</title></circle>').join('');
-        const dvalueLabels=dActual.map((p,i)=>{
-          const amount=trendValues[i];
-          const short=amount>=1000000?'Rp '+(amount/1000000).toFixed(1).replace('.',',')+'jt':amount>=1000?'Rp '+Math.round(amount/1000)+'rb':'Rp '+Math.round(amount);
-          const ly=Math.max(9,p.y-8);
-          return '<text x="'+p.x.toFixed(1)+'" y="'+ly.toFixed(1)+'" fill="#38BDF8" font-size="7" font-weight="700" text-anchor="middle">'+short+'</text>';
+        const plotH=dh-dt-db,plotW=dw-dl-dr;
+        const dx=i=>dl+(i+.5)*plotW/Math.max(1,trendValues.length),dy=v=>dt+plotH*(dhi-v)/(dhi-dlo);
+        const dzero=dy(0),barW=Math.min(18,plotW/Math.max(1,trendValues.length)*.56);
+        const dgrid=[.25,.5,.75].map(f=>{const gy=(dt+plotH*f).toFixed(1);return '<line x1="'+dl+'" y1="'+gy+'" x2="'+(dw-dr)+'" y2="'+gy+'" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4"/>';}).join('')+'<line x1="'+dl+'" y1="'+dzero.toFixed(1)+'" x2="'+(dw-dr)+'" y2="'+dzero.toFixed(1)+'" stroke="rgba(226,232,240,.65)" stroke-width="1.2"/>';
+        const dTargetY=dy(dailyTarget);
+        const dBars=trendValues.map((v,i)=>{
+          const x=dx(i)-barW/2,yv=dy(v),top=Math.min(dzero,yv),height=Math.max(1,Math.abs(dzero-yv));
+          const color=v<0?'#FB7185':'#34D399';
+          return '<rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+height.toFixed(1)+'" rx="2.5" fill="'+color+'"><title>'+trendKeys[i]+': '+rp(v)+'</title></rect>';
+        }).join('');
+        const dvalueLabels=trendValues.map((amount,i)=>{
+          const short=amount<=-1000000?'-Rp '+(Math.abs(amount)/1000000).toFixed(1).replace('.',',')+'jt':amount<0?'-Rp '+(Math.abs(amount)>=1000?Math.round(Math.abs(amount)/1000)+'rb':Math.round(Math.abs(amount))):amount>=1000000?'Rp '+(amount/1000000).toFixed(1).replace('.',',')+'jt':amount>=1000?'Rp '+Math.round(amount/1000)+'rb':'Rp '+Math.round(amount);
+          const labelY=amount<0?Math.min(dh-db-2,dy(amount)+10):Math.max(dt+8,dy(amount)-5);
+          return '<text x="'+dx(i).toFixed(1)+'" y="'+labelY.toFixed(1)+'" fill="'+(amount<0?'#FDA4AF':'#6DD3F5')+'" font-size="7" font-weight="700" text-anchor="middle">'+short+'</text>';
         }).join('');
         const dlabels=trendKeys.map((key,i)=>{
           const a=key.split('-'),label=String(Number(a[2]))+'/'+a[1];
           return '<text x="'+dx(i).toFixed(1)+'" y="145" fill="#94A3B8" font-size="8" text-anchor="middle">'+label+'</text>';
         }).join('');
-        dailySvg.innerHTML='<defs><clipPath id="dailyTrendClip"><rect x="'+dl+'" y="'+dt+'" width="'+(dw-dl-dr)+'" height="'+(dh-dt-db)+'"/></clipPath></defs>'+dgrid+'<g clip-path="url(#dailyTrendClip)"><path d="'+dline(dTarget)+'" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/><path d="'+dline(dActual)+'" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+ddots+'</g>'+dvalueLabels+dlabels;
+        dailySvg.innerHTML='<defs><clipPath id="dailyTrendClip"><rect x="'+dl+'" y="'+dt+'" width="'+plotW+'" height="'+plotH+'"/></clipPath></defs>'+dgrid+'<g clip-path="url(#dailyTrendClip)">'+dBars+'<line x1="'+dl+'" y1="'+dTargetY.toFixed(1)+'" x2="'+(dw-dr)+'" y2="'+dTargetY.toFixed(1)+'" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="5 4"/></g>'+dvalueLabels+dlabels;
       }
-      dailyPut('revenueDailyTrendNote','Periode '+trendKeys[0]+' s.d. '+todayKey+'. Grafik menampilkan pemasukan dikurangi seluruh pengeluaran usaha per hari; target tetap '+rp(Math.round(dailyTarget))+' per hari. Hari tanpa transaksi = Rp0.');
+      dailyPut('revenueDailyTrendNote','Periode '+trendKeys[0]+' s.d. '+todayKey+'. Grafik batang menunjukkan surplus (hijau) dan defisit (merah); garis putus-putus adalah target harian. Nilai dihitung dari pemasukan dikurangi seluruh pengeluaran usaha per hari; target tetap '+rp(Math.round(dailyTarget))+' per hari. Hari tanpa transaksi = Rp0.');
       const actual=values[11]||0, pct=actual/target*100, remaining=Math.max(0,target-actual);
       const projection=day?actual/day*daysInMonth:0, dailyNeed=remaining/Math.max(1,daysInMonth-day+1);
       const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
