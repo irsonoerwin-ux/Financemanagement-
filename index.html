@@ -2114,6 +2114,21 @@ body.authenticated #authGate{display:none}
     .revenue-kpi-actual{background:linear-gradient(135deg,rgba(16,185,129,.20),rgba(5,150,105,.10));border:1px solid rgba(52,211,153,.55);box-shadow:inset 0 1px 0 rgba(167,243,208,.10),0 4px 14px rgba(16,185,129,.08)}
     .revenue-kpi-actual span{color:#A7F3D0;font-weight:700}
     .revenue-kpi-actual strong{display:block;color:#6EE7B7;font-size:17px;text-shadow:0 0 14px rgba(52,211,153,.22)}
+    .revenue-kpi-projection-card{grid-column:1/-1;display:block;padding:15px;border-radius:15px;background:linear-gradient(135deg,#172554 0%,#312E81 48%,#581C87 100%);border:1px solid rgba(129,140,248,.9);box-shadow:0 0 0 1px rgba(99,102,241,.22),0 10px 28px rgba(79,70,229,.28),inset 0 1px 0 rgba(224,231,255,.22);color:#F8FAFC}
+    .revenue-kpi-projection-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#C7D2FE;font-size:10px;font-weight:900;letter-spacing:1.1px}
+    .revenue-kpi-projection-status{padding:4px 8px;border-radius:99px;background:rgba(224,231,255,.16);border:1px solid rgba(224,231,255,.35);color:#E0E7FF;font-size:9px;letter-spacing:.5px}
+    .revenue-kpi-projection-value{display:block;margin-top:8px;color:#FFFFFF;font-size:clamp(25px,6vw,34px);font-weight:900;line-height:1.15;text-shadow:0 0 18px rgba(165,180,252,.7);overflow-wrap:anywhere}
+    .revenue-kpi-projection-subtitle{margin-top:4px;color:#C7D2FE;font-size:10px}
+    .revenue-kpi-projection-progress{height:9px;margin:13px 0 6px;border-radius:99px;background:rgba(15,23,42,.62);border:1px solid rgba(199,210,254,.22);overflow:hidden}
+    .revenue-kpi-projection-progress>span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#22D3EE,#A5B4FC,#F0ABFC);box-shadow:0 0 12px rgba(103,232,249,.8);transition:width .35s ease}
+    .revenue-kpi-projection-stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#E0E7FF;font-size:9px;font-weight:700}
+    .revenue-kpi-projection-meaning{margin-top:11px;padding:10px 11px;border-radius:10px;background:rgba(8,15,40,.48);border:1px solid rgba(199,210,254,.24);color:#F8FAFC;font-size:11px;line-height:1.55}
+    .revenue-kpi-projection-card.is-good{background:linear-gradient(135deg,#064E3B,#047857 55%,#065F46);border-color:#34D399;box-shadow:0 0 0 1px rgba(52,211,153,.25),0 10px 26px rgba(5,150,105,.25)}
+    .revenue-kpi-projection-card.is-warn{background:linear-gradient(135deg,#78350F,#B45309 55%,#92400E);border-color:#FBBF24;box-shadow:0 0 0 1px rgba(251,191,36,.22),0 10px 26px rgba(217,119,6,.22)}
+    .revenue-kpi-projection-card.is-bad{background:linear-gradient(135deg,#7F1D1D,#BE123C 55%,#881337);border-color:#FB7185;box-shadow:0 0 0 1px rgba(251,113,133,.24),0 10px 26px rgba(190,24,93,.22)}
+    .revenue-kpi-projection-card.is-good .revenue-kpi-projection-progress>span{background:linear-gradient(90deg,#6EE7B7,#BEF264)}
+    .revenue-kpi-projection-card.is-warn .revenue-kpi-projection-progress>span{background:linear-gradient(90deg,#FDE68A,#F97316)}
+    .revenue-kpi-projection-card.is-bad .revenue-kpi-projection-progress>span{background:linear-gradient(90deg,#FDA4AF,#FB7185)}
     .revenue-kpi-progress{height:8px;border-radius:99px;background:#334155;overflow:hidden;margin:8px 0 5px}
     .revenue-kpi-progress>span{display:block;height:100%;width:0;background:linear-gradient(90deg,#10B981,#6EE7B7);border-radius:99px}
     .revenue-kpi-progress-note{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#A7B4C5}
@@ -2258,11 +2273,15 @@ body.authenticated #authGate{display:none}
           <div class="revenue-kpi-metric"><span>Target mingguan (rata-rata)</span><strong class="num">Rp 1.000.000</strong></div>
           <div class="revenue-kpi-metric"><span>Pencapaian target bulanan</span><strong class="num" id="revenueKpiAchievement">0%</strong></div>
           <div class="revenue-kpi-metric"><span>Sisa target bulanan</span><strong class="num" id="revenueKpiRemaining">Rp 4.000.000</strong></div>
-          <div class="revenue-kpi-metric"><span>Proyeksi akhir bulan</span><strong class="num" id="revenueKpiProjection">Rp 0</strong></div>
-          <div class="revenue-kpi-foot" id="revenueKpiProjectionMeaning" role="status" aria-live="polite">Menunggu data realisasi untuk membaca kondisi akhir bulan.</div>
+          <section class="revenue-kpi-projection-card" id="revenueKpiProjectionCard" aria-label="KPI proyeksi akhir bulan">
+            <div class="revenue-kpi-projection-heading"><span>PROYEKSI AKHIR BULAN</span><span class="revenue-kpi-projection-status" id="revenueKpiProjectionStatus">ANALISIS</span></div>
+            <strong class="revenue-kpi-projection-value num" id="revenueKpiProjection">Rp 0</strong>
+            <div class="revenue-kpi-projection-subtitle">Estimasi arus kas bersih pada akhir bulan</div>
+            <div class="revenue-kpi-projection-progress" role="progressbar" aria-label="Proyeksi terhadap target bulanan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="revenueKpiProgress"></span></div>
+            <div class="revenue-kpi-projection-stats"><span id="revenueKpiProgressLabel">0% dari target</span><span id="revenueKpiDailyNeed">Kebutuhan harian: Rp 133.333</span></div>
+            <div class="revenue-kpi-projection-meaning" id="revenueKpiProjectionMeaning" role="status" aria-live="polite">Menunggu data realisasi untuk membaca kondisi akhir bulan.</div>
+          </section>
         </div>
-        <div class="revenue-kpi-progress" role="progressbar" aria-label="Pencapaian target omzet bulanan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="revenueKpiProgress"></span></div>
-        <div class="revenue-kpi-progress-note"><span id="revenueKpiProgressLabel">0% dari target</span><span id="revenueKpiDailyNeed">Kebutuhan harian: Rp 133.333</span></div>
         <div class="revenue-kpi-chart-wrap">
           <div class="revenue-kpi-chart-title">Tren arus kas bersih · 12 bulan terakhir</div>
           <svg class="revenue-kpi-chart" id="revenueKpiTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik tren target dan realisasi omzet 12 bulan terakhir"></svg>
@@ -3933,22 +3952,28 @@ body.authenticated #authGate{display:none}
       put('revenueKpiAchievement',pct.toFixed(1).replace('.',',')+'%');
       put('revenueKpiRemaining',rp(remaining));put('revenueKpiProjection',rp(Math.round(projection)));
       const projectionMeaning=document.getElementById('revenueKpiProjectionMeaning');
-      if(projectionMeaning){
-        let meaning='';
-        if(day===0||!Number.isFinite(projection)){
-          meaning='Belum ada cukup data untuk membuat proyeksi akhir bulan.';
-        }else if(actual<0){
-          meaning='Kondisi saat ini defisit bersih '+rp(Math.abs(actual))+'. Jika rata-rata harian berlanjut, akhir bulan diperkirakan '+rp(Math.abs(Math.round(projection)))+' di bawah nol. Evaluasi pengeluaran dan tingkatkan pemasukan bersih.';
-        }else if(projection<0){
-          meaning='Proyeksi menunjukkan defisit bersih pada akhir bulan. Pengeluaran usaha saat ini melampaui pemasukan; kendalikan biaya dan pulihkan pemasukan bersih.';
-        }else if(projection>=target){
-          meaning='On track mencapai target. Dengan laju bersih saat ini, proyeksi akhir bulan '+rp(Math.round(projection))+' atau '+(projection/target*100).toFixed(1).replace('.',',')+'% dari target '+rp(target)+'.';
-        }else{
-          meaning='Berisiko belum mencapai target. Proyeksi saat ini '+rp(Math.round(projection))+' ('+(projection/target*100).toFixed(1).replace('.',',')+'% dari target '+rp(target)+'). Dibutuhkan rata-rata bersih '+rp(Math.ceil(dailyNeed))+' per hari mulai hari ini hingga akhir bulan untuk mengejar target.';
-        }
-        projectionMeaning.textContent=meaning;
+      const projectionCard=document.getElementById('revenueKpiProjectionCard');
+      const projectionStatus=document.getElementById('revenueKpiProjectionStatus');
+      let meaning='',status='ANALISIS',projectionState='';
+      if(day===0||!Number.isFinite(projection)){
+        meaning='Belum ada cukup data untuk membuat proyeksi akhir bulan.';
+      }else if(actual<0||projection<0){
+        projectionState='is-bad';status='DEFISIT';
+        meaning='Arus kas bersih bulan ini masih negatif sebesar '+rp(Math.abs(actual))+'. Jika laju saat ini berlanjut, akhir bulan diperkirakan '+rp(Math.abs(Math.round(projection)))+' di bawah nol. Prioritaskan pengendalian biaya dan pemulihan pemasukan bersih.';
+      }else if(projection>=target){
+        projectionState='is-good';status='ON TRACK';
+        meaning='Proyeksi berada di '+(projection/target*100).toFixed(1).replace('.',',')+'% dari target '+rp(target)+'. Dengan rata-rata bersih saat ini, target bulanan berpotensi tercapai.';
+      }else{
+        projectionState='is-warn';status='PERLU PERHATIAN';
+        meaning='Proyeksi baru mencapai '+(projection/target*100).toFixed(1).replace('.',',')+'% dari target '+rp(target)+'. Masih kurang '+rp(Math.ceil(target-projection))+' dari proyeksi target. Dibutuhkan rata-rata bersih '+rp(Math.ceil(dailyNeed))+' per hari mulai hari ini untuk mengejar target.';
       }
-      put('revenueKpiProgressLabel',Math.min(100,pct).toFixed(1).replace('.',',')+'% dari target');
+      if(projectionMeaning)projectionMeaning.textContent=meaning;
+      if(projectionCard)projectionCard.classList.remove('is-good','is-warn','is-bad');
+      if(projectionCard&&projectionState)projectionCard.classList.add(projectionState);
+      if(projectionStatus)projectionStatus.textContent=status;
+      const projectionBar=document.querySelector('.revenue-kpi-projection-progress');
+      if(projectionBar)projectionBar.setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,projection/target*100))));
+      put('revenueKpiProgressLabel',Math.min(100,Math.max(0,projection/target*100)).toFixed(1).replace('.',',')+'% dari target proyeksi');
       put('revenueKpiDailyNeed','Kebutuhan harian: '+rp(Math.ceil(dailyNeed)));
       const bar=document.getElementById('revenueKpiProgress');if(bar)bar.style.width=Math.min(100,Math.max(0,pct))+'%';const progressTrack=bar&&bar.parentElement;if(progressTrack){progressTrack.setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,pct)).toFixed(1)));progressTrack.setAttribute('aria-valuetext',pct.toFixed(1).replace('.',',')+'% dari target omzet '+rp(target));}
       const svg=document.getElementById('revenueKpiTrend');if(!svg)return;
