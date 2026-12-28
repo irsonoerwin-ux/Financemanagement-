@@ -3848,13 +3848,19 @@ body.authenticated #authGate{display:none}
 
     function renderRevenueKPI() {
       const target = 4000000;
-      const now = new Date();
-      const currentYear = now.getFullYear(), currentMonth = now.getMonth(), day = now.getDate();
-      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      // Semua periode KPI mengikuti kalender WIB, tidak bergantung zona waktu perangkat.
+      const jakartaParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const jakartaPart = type => jakartaParts.find(part => part.type === type)?.value;
+      const currentYear = Number(jakartaPart('year'));
+      const currentMonth = Number(jakartaPart('month')) - 1;
+      const day = Number(jakartaPart('day'));
+      const daysInMonth = new Date(Date.UTC(currentYear, currentMonth + 1, 0)).getUTCDate();
       const keys = [], values = [];
       for (let offset=11; offset>=0; offset--) {
-        const d = new Date(currentYear, currentMonth-offset, 1);
-        keys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));
+        const d = new Date(Date.UTC(currentYear, currentMonth-offset, 1));
+        keys.push(d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0'));
         values.push(0);
       }
       const indexByMonth = new Map(keys.map((key,i)=>[key,i]));
@@ -3866,10 +3872,10 @@ body.authenticated #authGate{display:none}
       // KPI harian: agregasi pemasukan usaha per tanggal untuk 30 hari terakhir.
       const dailyTarget = target / 30;
       const dailyKeys = [], dailyValues = [];
-      const today = new Date(currentYear,currentMonth,day);
+      const today = new Date(Date.UTC(currentYear,currentMonth,day));
       for(let offset=29;offset>=0;offset--){
-        const d=new Date(today);d.setDate(today.getDate()-offset);
-        dailyKeys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
+        const d=new Date(today);d.setUTCDate(today.getUTCDate()-offset);
+        dailyKeys.push(d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'));
         dailyValues.push(0);
       }
       const dailyIndex=new Map(dailyKeys.map((key,i)=>[key,i]));
@@ -4441,6 +4447,29 @@ body.authenticated #authGate{display:none}
       showSnackbar('Transaksi dihapus & saldo disesuaikan', true);
     }
 
+    // Refresh KPI tepat setelah pergantian hari WIB. Jika tab ditangguhkan browser,
+    // visibilitychange akan mengejar pembaruan saat pengguna kembali membuka dashboard.
+    let jakartaMidnightTimer = null;
+    function scheduleJakartaMidnightRefresh() {
+      if (jakartaMidnightTimer) clearTimeout(jakartaMidnightTimer);
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const getPart = type => Number(parts.find(part => part.type === type)?.value);
+      const nextMidnightUtc = Date.UTC(getPart('year'), getPart('month') - 1, getPart('day') + 1) - (7 * 60 * 60 * 1000);
+      const delay = Math.max(1000, nextMidnightUtc - Date.now() + 500);
+      jakartaMidnightTimer = setTimeout(() => {
+        renderRevenueKPI();
+        scheduleJakartaMidnightRefresh();
+      }, delay);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        renderRevenueKPI();
+        scheduleJakartaMidnightRefresh();
+      }
+    });
+
     // Pasang handler autentikasi lebih dahulu agar error pada proses dashboard
     // tidak membuat form login melakukan submit/reload browser secara default.
     initializeAdminAuth();
@@ -4450,6 +4479,7 @@ body.authenticated #authGate{display:none}
       checkAutoSewaBilling();
       renderDashboard();
       renderAnalyticsDashboard();
+      scheduleJakartaMidnightRefresh();
     } catch (bootError) {
       console.error('Dashboard initialization failed:', bootError);
       setAuthMessage('Aplikasi gagal memuat tampilan awal. Coba muat ulang halaman. Detail: ' + (bootError.message || 'Kesalahan JavaScript'));
