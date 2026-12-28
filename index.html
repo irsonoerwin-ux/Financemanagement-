@@ -2247,7 +2247,7 @@ body.authenticated #authGate{display:none}
               <div class="revenue-kpi-metric"><span>Pencapaian harian</span><strong class="num" id="revenueDailyAchievement">0%</strong></div>
               <div class="revenue-kpi-metric"><span>Sisa target hari ini</span><strong class="num" id="revenueDailyRemaining">Rp 133.333</strong></div>
             </div>
-            <div class="revenue-kpi-chart-title">Arus kas bersih harian · 10 hari terakhir</div>
+            <div class="revenue-kpi-chart-title">Arus kas bersih harian · 15 hari terakhir</div>
             <svg class="revenue-kpi-chart" id="revenueDailyTrend" viewBox="0 0 360 150" preserveAspectRatio="none" role="img" aria-label="Grafik batang arus kas bersih harian; batang positif menunjukkan surplus dan batang negatif menunjukkan defisit"></svg>
             <div class="revenue-kpi-legend"><span><i style="background:#6EE7B7"></i><span id="revenueDailyTargetLegend">Target harian Rp133.333</span></span><span><i style="background:#34D399;height:9px;width:8px"></i>Surplus bersih</span><span><i style="background:#FB7185;height:9px;width:8px"></i>Defisit bersih</span></div>
             <div class="revenue-kpi-foot" id="revenueDailyTrendNote">Setiap titik mewakili satu hari. Nominal omzet dibaca melalui skala grafik.</div>
@@ -3892,8 +3892,8 @@ body.authenticated #authGate{display:none}
       dailyPut('revenueDailyActual',rp(todayActual));
       dailyPut('revenueDailyAchievement',todayPct.toFixed(1).replace('.',',')+'%');
       dailyPut('revenueDailyRemaining',rp(todayRemaining));
-      // Grafik KPI menampilkan 10 tanggal terakhir, satu titik = satu hari.
-      const trendKeys=dailyKeys.slice(-10),trendValues=dailyValues.slice(-10);
+      // Grafik KPI menampilkan 15 tanggal terakhir, satu batang = satu hari.
+      const trendKeys=dailyKeys.slice(-15),trendValues=dailyValues.slice(-15);
       dailyPut('revenueDailyTargetLegend','Target harian '+rp(Math.round(dailyTarget)));
       const dailySvg=document.getElementById('revenueDailyTrend');
       if(dailySvg){
@@ -3911,7 +3911,7 @@ body.authenticated #authGate{display:none}
           return '<rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+height.toFixed(1)+'" rx="2.5" fill="'+color+'"><title>'+trendKeys[i]+': '+rp(v)+'</title></rect>';
         }).join('');
         const dvalueLabels=trendValues.map((amount,i)=>{
-          const short=amount<=-1000000?'-Rp '+(Math.abs(amount)/1000000).toFixed(1).replace('.',',')+'jt':amount<0?'-Rp '+(Math.abs(amount)>=1000?Math.round(Math.abs(amount)/1000)+'rb':Math.round(Math.abs(amount))):amount>=1000000?'Rp '+(amount/1000000).toFixed(1).replace('.',',')+'jt':amount>=1000?'Rp '+Math.round(amount/1000)+'rb':'Rp '+Math.round(amount);
+          const short=amount<=-1000000?'-'+(Math.abs(amount)/1000000).toFixed(1).replace('.',',')+'jt':amount<0?'-'+(Math.abs(amount)>=1000?Math.round(Math.abs(amount)/1000)+'rb':Math.round(Math.abs(amount))):amount>=1000000?(amount/1000000).toFixed(1).replace('.',',')+'jt':amount>=1000?Math.round(amount/1000)+'rb':Math.round(amount);
           const labelY=amount<0?Math.min(dh-db-2,dy(amount)+10):Math.max(dt+8,dy(amount)-5);
           return '<text x="'+dx(i).toFixed(1)+'" y="'+labelY.toFixed(1)+'" fill="'+(amount<0?'#FDA4AF':'#6DD3F5')+'" font-size="7" font-weight="700" text-anchor="middle">'+short+'</text>';
         }).join('');
