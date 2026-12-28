@@ -2256,6 +2256,7 @@ body.authenticated #authGate{display:none}
           <div class="revenue-kpi-metric"><span>Pencapaian target bulanan</span><strong class="num" id="revenueKpiAchievement">0%</strong></div>
           <div class="revenue-kpi-metric"><span>Sisa target bulanan</span><strong class="num" id="revenueKpiRemaining">Rp 4.000.000</strong></div>
           <div class="revenue-kpi-metric"><span>Proyeksi akhir bulan</span><strong class="num" id="revenueKpiProjection">Rp 0</strong></div>
+          <div class="revenue-kpi-foot" id="revenueKpiProjectionMeaning" role="status" aria-live="polite">Menunggu data realisasi untuk membaca kondisi akhir bulan.</div>
         </div>
         <div class="revenue-kpi-progress" role="progressbar" aria-label="Pencapaian target omzet bulanan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="revenueKpiProgress"></span></div>
         <div class="revenue-kpi-progress-note"><span id="revenueKpiProgressLabel">0% dari target</span><span id="revenueKpiDailyNeed">Kebutuhan harian: Rp 133.333</span></div>
@@ -3928,6 +3929,22 @@ body.authenticated #authGate{display:none}
       put('revenueKpiTarget',rp(target));put('revenueKpiActual',rp(actual));
       put('revenueKpiAchievement',pct.toFixed(1).replace('.',',')+'%');
       put('revenueKpiRemaining',rp(remaining));put('revenueKpiProjection',rp(Math.round(projection)));
+      const projectionMeaning=document.getElementById('revenueKpiProjectionMeaning');
+      if(projectionMeaning){
+        let meaning='';
+        if(day===0||!Number.isFinite(projection)){
+          meaning='Belum ada cukup data untuk membuat proyeksi akhir bulan.';
+        }else if(actual<0){
+          meaning='Kondisi saat ini defisit bersih '+rp(Math.abs(actual))+'. Jika rata-rata harian berlanjut, akhir bulan diperkirakan '+rp(Math.abs(Math.round(projection)))+' di bawah nol. Evaluasi pengeluaran dan tingkatkan pemasukan bersih.';
+        }else if(projection<0){
+          meaning='Proyeksi menunjukkan defisit bersih pada akhir bulan. Pengeluaran usaha saat ini melampaui pemasukan; kendalikan biaya dan pulihkan pemasukan bersih.';
+        }else if(projection>=target){
+          meaning='On track mencapai target. Dengan laju bersih saat ini, proyeksi akhir bulan '+rp(Math.round(projection))+' atau '+(projection/target*100).toFixed(1).replace('.',',')+'% dari target '+rp(target)+'.';
+        }else{
+          meaning='Berisiko belum mencapai target. Proyeksi saat ini '+rp(Math.round(projection))+' ('+(projection/target*100).toFixed(1).replace('.',',')+'% dari target '+rp(target)+'). Dibutuhkan rata-rata bersih '+rp(Math.ceil(dailyNeed))+' per hari mulai hari ini hingga akhir bulan untuk mengejar target.';
+        }
+        projectionMeaning.textContent=meaning;
+      }
       put('revenueKpiProgressLabel',Math.min(100,pct).toFixed(1).replace('.',',')+'% dari target');
       put('revenueKpiDailyNeed','Kebutuhan harian: '+rp(Math.ceil(dailyNeed)));
       const bar=document.getElementById('revenueKpiProgress');if(bar)bar.style.width=Math.min(100,Math.max(0,pct))+'%';const progressTrack=bar&&bar.parentElement;if(progressTrack){progressTrack.setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,pct)).toFixed(1)));progressTrack.setAttribute('aria-valuetext',pct.toFixed(1).replace('.',',')+'% dari target omzet '+rp(target));}
