@@ -2114,6 +2114,12 @@ body.authenticated #authGate{display:none}
     .revenue-kpi-actual{background:linear-gradient(135deg,rgba(16,185,129,.20),rgba(5,150,105,.10));border:1px solid rgba(52,211,153,.55);box-shadow:inset 0 1px 0 rgba(167,243,208,.10),0 4px 14px rgba(16,185,129,.08)}
     .revenue-kpi-actual span{color:#A7F3D0;font-weight:700}
     .revenue-kpi-actual strong{display:block;color:#6EE7B7;font-size:17px;text-shadow:0 0 14px rgba(52,211,153,.22)}
+    .revenue-kpi-daily-actual{background:linear-gradient(135deg,rgba(6,182,212,.30),rgba(8,145,178,.13));border:1px solid rgba(34,211,238,.78);box-shadow:inset 0 1px 0 rgba(207,250,254,.20),0 0 18px rgba(6,182,212,.16)}
+    .revenue-kpi-daily-actual span{color:#A5F3FC;font-weight:800}
+    .revenue-kpi-daily-actual strong{display:block;color:#67E8F9;font-size:17px;font-weight:900;text-shadow:0 0 14px rgba(34,211,238,.55)}
+    .revenue-kpi-daily-achievement{background:linear-gradient(135deg,rgba(168,85,247,.30),rgba(126,34,206,.14));border:1px solid rgba(192,132,252,.82);box-shadow:inset 0 1px 0 rgba(243,232,255,.20),0 0 18px rgba(168,85,247,.17)}
+    .revenue-kpi-daily-achievement span{color:#E9D5FF;font-weight:800}
+    .revenue-kpi-daily-achievement strong{display:block;color:#D8B4FE;font-size:17px;font-weight:900;text-shadow:0 0 14px rgba(192,132,252,.58)}
     .revenue-kpi-projection-card{grid-column:1/-1;display:block;padding:15px;border-radius:15px;background:linear-gradient(135deg,#172554 0%,#312E81 48%,#581C87 100%);border:1px solid rgba(129,140,248,.9);box-shadow:0 0 0 1px rgba(99,102,241,.22),0 10px 28px rgba(79,70,229,.28),inset 0 1px 0 rgba(224,231,255,.22);color:#F8FAFC}
     .revenue-kpi-projection-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#C7D2FE;font-size:10px;font-weight:900;letter-spacing:1.1px}
     .revenue-kpi-projection-status{padding:4px 8px;border-radius:99px;background:rgba(224,231,255,.16);border:1px solid rgba(224,231,255,.35);color:#E0E7FF;font-size:9px;letter-spacing:.5px}
@@ -2224,8 +2230,8 @@ body.authenticated #authGate{display:none}
             <span>Komposisi KPI Target Harian</span>
             <div class="revenue-kpi-grid" style="margin:8px 0 10px">
               <div class="revenue-kpi-metric"><span>Target harian</span><strong class="num" id="revenueDailyTarget">Rp 133.333</strong></div>
-              <div class="revenue-kpi-metric"><span>Omzet aktual hari ini</span><strong class="num" id="revenueDailyActual">Rp 0</strong></div>
-              <div class="revenue-kpi-metric"><span>Pencapaian harian</span><strong class="num" id="revenueDailyAchievement">0%</strong></div>
+              <div class="revenue-kpi-metric revenue-kpi-daily-actual"><span>Omzet aktual hari ini</span><strong class="num" id="revenueDailyActual">Rp 0</strong></div>
+              <div class="revenue-kpi-metric revenue-kpi-daily-achievement"><span>Pencapaian harian</span><strong class="num" id="revenueDailyAchievement">0%</strong></div>
               <div class="revenue-kpi-metric"><span>Sisa target hari ini</span><strong class="num" id="revenueDailyRemaining">Rp 133.333</strong></div>
             </div>
             <div class="revenue-kpi-chart-title">Arus kas bersih harian · 15 hari terakhir</div>
