@@ -2177,52 +2177,19 @@ body.authenticated #authGate{display:none}
     </div>
 
     <div class="app-content ringkas-view hidden" id="ringkasView">
-      <div class="summary-card">
-        <div class="summary-label">Total Saldo Likuid Usaha</div>
-        <div class="summary-value num" id="totalLiquid">Rp 0</div>
-        <div class="summary-stats">
-          <div class="summary-stat">
-            <span>Masuk Hari Ini</span>
-            <strong class="num" id="todayIn" style="color:#34D399;">+Rp 0</strong>
-          </div>
-          <div class="summary-stat">
-            <span>Keluar Hari Ini</span>
-            <strong class="num" id="todayOut" style="color:#FDA4AF;">-Rp 0</strong>
-          </div>
-          <div class="summary-stat">
-            <span>Total Hutang</span>
-            <strong class="num" id="balHutangSummary" style="color:#FB7185;">Rp 0</strong>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-label">
-        <span>Saldo per Kantong</span>
-        <span>Ketuk untuk catat / update</span>
-      </div>
-      <div class="pockets-grid">
-        <div class="pocket-card" onclick="openSheet('usaha')">
-          <div class="pocket-name"><span class="pocket-dot" style="background:var(--usaha);"></span><span id="cardNameUsaha">Dapur Kita</span></div>
-          <div class="pocket-balance num" id="balUsaha">Rp 0</div>
-          <div class="pocket-sub">Kas Putar Usaha</div>
-        </div>
-        <div class="pocket-card" onclick="openSheet('hutang')">
-          <div class="pocket-name"><span class="pocket-dot" style="background:var(--hutang);"></span>Sisa Hutang</div>
-          <div class="pocket-balance num" id="balHutang">Rp 0</div>
-          <div class="debt-breakdown">
-            <div><span>GrabFood</span><strong class="num" id="balGrabFood">Rp 0</strong></div>
-            <div><span>GoFood</span><strong class="num" id="balGoFood">Rp 0</strong></div>
-            <div>
-              <span>Sewa Tempat<span id="sewaBadge" class="badge-due" style="display:none;">Nunggak</span></span>
-              <strong class="num" id="balSewa">Rp 0</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-label">
-        <span>Riwayat Transaksi &amp; Update</span>
+      <div class="section-label" style="margin-top:4px;">
+        <span>Riwayat Transaksi</span>
         <span id="txCount">0 data</span>
+      </div>
+      <div style="display:grid;gap:9px;margin:10px 0 14px;">
+        <input id="txSearchInput" type="search" placeholder="Cari kategori atau catatan..." oninput="renderTransactionHistory()" aria-label="Cari transaksi" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text-main);font:inherit;" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <select id="txTypeFilter" onchange="renderTransactionHistory()" aria-label="Filter jenis transaksi" style="min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-main);">
+            <option value="all">Semua jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option>
+          </select>
+          <input id="txDateFilter" type="date" onchange="renderTransactionHistory()" aria-label="Filter tanggal" style="min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-main);" />
+        </div>
+        <button type="button" onclick="clearTransactionFilters()" class="btn-secondary" style="padding:9px;">Bersihkan Filter</button>
       </div>
       <div class="tx-list" id="txList"></div>
     </div>
@@ -3166,16 +3133,34 @@ body.authenticated #authGate{display:none}
       });
       document.getElementById('todayIn').textContent = '+' + rp(sumIn);
       document.getElementById('todayOut').textContent = '-' + rp(sumOut);
-      document.getElementById('txCount').textContent = state.transactions.length + ' data';
+      renderTransactionHistory();
+    }
 
+    function clearTransactionFilters() {
+      document.getElementById('txSearchInput').value = '';
+      document.getElementById('txTypeFilter').value = 'all';
+      document.getElementById('txDateFilter').value = '';
+      renderTransactionHistory();
+    }
+
+    function renderTransactionHistory() {
       const list = document.getElementById('txList');
+      if (!list) return;
       list.innerHTML = '';
-      if (state.transactions.length === 0) {
-        list.innerHTML = `<div class="empty-state">Belum ada transaksi tercatat.<br/>Ketuk tombol <strong>+</strong> di bawah untuk mulai mencatat data real.</div>`;
+      const query = (document.getElementById('txSearchInput')?.value || '').trim().toLocaleLowerCase('id-ID');
+      const type = document.getElementById('txTypeFilter')?.value || 'all';
+      const date = document.getElementById('txDateFilter')?.value || '';
+      const filtered = state.transactions.filter(t => {
+        const searchable = [t.category, t.note, CONFIG[t.pocket]?.label || ''].join(' ').toLocaleLowerCase('id-ID');
+        return (!query || searchable.includes(query)) && (type === 'all' || t.type === type) && (!date || t.date === date);
+      });
+      document.getElementById('txCount').textContent = filtered.length + ' dari ' + state.transactions.length + ' data';
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty-state">${state.transactions.length ? 'Tidak ada transaksi yang sesuai dengan filter.' : 'Belum ada transaksi tercatat.<br/>Ketuk tombol <strong>+</strong> di bawah untuk mulai mencatat data real.'}</div>`;
         return;
       }
 
-      state.transactions.forEach(t => {
+      filtered.forEach(t => {
         const cfg = CONFIG[t.pocket];
         const el = document.createElement('div');
         el.className = 'tx-item';
@@ -3772,6 +3757,7 @@ body.authenticated #authGate{display:none}
         renderAnalyticsDashboard();
       } else {
         renderDashboard();
+        renderTransactionHistory();
       }
     }
 
@@ -4397,6 +4383,7 @@ body.authenticated #authGate{display:none}
       closeEditTx();
       renderDashboard();
       if (activeView === 'dashboard') renderAnalyticsDashboard();
+      else renderTransactionHistory();
       showSnackbar('Tanggal dan jam transaksi berhasil diperbarui', false);
     }
 
