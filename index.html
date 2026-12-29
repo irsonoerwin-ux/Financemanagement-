@@ -2646,7 +2646,7 @@ body.authenticated #authGate{display:none}
           cloudVersion=Number(migrated.version);
         }
       }
-      cloudReady=true;cloudConflict=false;document.body.classList.add('authenticated');setAuthMessage('');renderAfterCloudLoad();
+      cloudReady=true;cloudConflict=false;document.body.classList.add('authenticated');setAuthMessage('');queueCloudSync();renderAfterCloudLoad();
       if(cloudChannel)await cloudClient.removeChannel(cloudChannel);
       cloudChannel=cloudClient.channel('app-state-single-admin').on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_state',filter:'id=eq.dapur-kita-main'},payload=>{
         const incoming=payload.new;if(!incoming||Number(incoming.version)<=cloudVersion||cloudSyncInFlight||cloudSyncTimer)return;
@@ -2892,7 +2892,9 @@ body.authenticated #authGate{display:none}
       try {
         const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('keuangan_v5');
         if (saved) {
-          return ensureStateIntegrity(JSON.parse(saved));
+          const cleaned = ensureStateIntegrity(JSON.parse(saved));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+          return cleaned;
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(INITIAL_STATE));
