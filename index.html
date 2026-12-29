@@ -2853,12 +2853,11 @@ body.authenticated #authGate{display:none}
     function ensureStateIntegrity(parsed) {
       if (!parsed.balances) parsed.balances = { usaha: 0, debts: { grabfood: 0, gofood: 0, sewa: 0 } };
       if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
-      // Arsipkan data kantong keluarga agar tetap tersimpan, tetapi tidak ikut dashboard/perhitungan aktif.
-      parsed.archivedFamilyBalance = Number(parsed.archivedFamilyBalance ?? parsed.balances.keluarga) || 0;
-      parsed.archivedFamilyTransactions = Array.isArray(parsed.archivedFamilyTransactions) ? parsed.archivedFamilyTransactions : [];
-      parsed.archivedFamilyTransactions.push(...parsed.transactions.filter(t => t.pocket === 'keluarga'));
+      // Hapus permanen seluruh data kantong keluarga, termasuk arsip dari versi sebelumnya.
       parsed.transactions = parsed.transactions.filter(t => t.pocket !== 'keluarga');
       delete parsed.balances.keluarga;
+      delete parsed.archivedFamilyBalance;
+      delete parsed.archivedFamilyTransactions;
       delete parsed.settings?.keluargaName;
       if (!parsed.balances.debts) parsed.balances.debts = { grabfood: 0, gofood: 0, sewa: 0 };
       if (typeof parsed.balances.debts.sewa !== 'number') parsed.balances.debts.sewa = 0;
