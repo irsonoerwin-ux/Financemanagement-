@@ -2169,7 +2169,7 @@ body.authenticated #authGate{display:none}
     <div class="app-header">
       <div class="app-title">
         <h1 id="headerTitle">Keuangan</h1>
-        <p id="headerSubtitle">Dapur Kita • Keluarga • Hutang</p>
+        <p id="headerSubtitle">Dapur Kita • Hutang</p>
       </div>
       <div class="header-actions"><button id="cloudLogout" type="button" onclick="logoutAdmin()">Keluar</button>
         <button class="btn-icon" onclick="openSettings()" title="Pengaturan" aria-label="Pengaturan">⚙️</button>
@@ -2178,7 +2178,7 @@ body.authenticated #authGate{display:none}
 
     <div class="app-content ringkas-view hidden" id="ringkasView">
       <div class="summary-card">
-        <div class="summary-label">Total Saldo Likuid (Usaha + Keluarga)</div>
+        <div class="summary-label">Total Saldo Likuid Usaha</div>
         <div class="summary-value num" id="totalLiquid">Rp 0</div>
         <div class="summary-stats">
           <div class="summary-stat">
@@ -2188,10 +2188,6 @@ body.authenticated #authGate{display:none}
           <div class="summary-stat">
             <span>Keluar Hari Ini</span>
             <strong class="num" id="todayOut" style="color:#FDA4AF;">-Rp 0</strong>
-          </div>
-          <div class="summary-stat">
-            <span id="summaryLabelKeluarga">Total Keluarga</span>
-            <strong class="num" id="balKeluargaSummary" style="color:#60A5FA;">Rp 0</strong>
           </div>
           <div class="summary-stat">
             <span>Total Hutang</span>
@@ -2209,11 +2205,6 @@ body.authenticated #authGate{display:none}
           <div class="pocket-name"><span class="pocket-dot" style="background:var(--usaha);"></span><span id="cardNameUsaha">Dapur Kita</span></div>
           <div class="pocket-balance num" id="balUsaha">Rp 0</div>
           <div class="pocket-sub">Kas Putar Usaha</div>
-        </div>
-        <div class="pocket-card" onclick="openSheet('keluarga')">
-          <div class="pocket-name"><span class="pocket-dot" style="background:var(--keluarga);"></span><span id="cardNameKeluarga">Keluarga</span></div>
-          <div class="pocket-balance num" id="balKeluarga">Rp 0</div>
-          <div class="pocket-sub">Sisa Anggaran Rumah</div>
         </div>
         <div class="pocket-card" onclick="openSheet('hutang')">
           <div class="pocket-name"><span class="pocket-dot" style="background:var(--hutang);"></span>Sisa Hutang</div>
@@ -2444,7 +2435,6 @@ body.authenticated #authGate{display:none}
       <!-- 1. Pocket Segmented Pill -->
       <div class="pocket-tabs">
         <button class="pocket-tab active" data-pocket="usaha" id="tabUsaha" onclick="setPocket('usaha')">Dapur Kita</button>
-        <button class="pocket-tab" data-pocket="keluarga" id="tabKeluarga" onclick="setPocket('keluarga')">Keluarga</button>
         <button class="pocket-tab" data-pocket="hutang" id="tabHutang" onclick="setPocket('hutang')">Hutang</button>
       </div>
 
@@ -2525,10 +2515,6 @@ body.authenticated #authGate{display:none}
             <label for="setUsahaName">Nama Usaha Kuliner</label>
             <input type="text" id="setUsahaName" class="form-input" value="Dapur Kita" />
           </div>
-          <div class="form-field">
-            <label for="setKeluargaName">Nama Kantong Keluarga</label>
-            <input type="text" id="setKeluargaName" class="form-input" value="Keluarga" />
-          </div>
         </div>
 
         <div class="settings-group">
@@ -2537,10 +2523,6 @@ body.authenticated #authGate{display:none}
             <div class="form-field">
               <label for="setBalUsaha">Saldo Dapur Kita (Rp)</label>
               <input type="number" id="setBalUsaha" class="form-input num" value="4250000" />
-            </div>
-            <div class="form-field">
-              <label for="setBalKeluarga">Saldo Keluarga (Rp)</label>
-              <input type="number" id="setBalKeluarga" class="form-input num" value="1850000" />
             </div>
           </div>
           <button type="button" class="btn-save" style="width:100%;margin-top:10px;" onclick="saveSettingsSection('saldo')">Simpan Saldo Awal Kas</button>
@@ -2577,7 +2559,6 @@ body.authenticated #authGate{display:none}
 
           <div class="pocket-tabs" style="margin-bottom:8px;">
             <button type="button" class="pocket-tab active" data-manage-pocket="usaha" id="manageTabUsaha" onclick="setManagePocket('usaha')">Dapur Kita</button>
-            <button type="button" class="pocket-tab" data-manage-pocket="keluarga" id="manageTabKeluarga" onclick="setManagePocket('keluarga')">Keluarga</button>
             <button type="button" class="pocket-tab" data-manage-pocket="hutang" id="manageTabHutang" onclick="setManagePocket('hutang')">Hutang</button>
           </div>
 
@@ -2771,10 +2752,6 @@ body.authenticated #authGate{display:none}
         { label: 'Gaji Pemilik → Keluarga (500rb)', type: 'out', category: 'Transfer Gaji', amount: 500000, special: 'salary' },
         { label: 'Bayar Sewa Tempat', type: 'out', category: 'Bayar Sewa', amount: 1500000, special: 'sewa' }
       ],
-      keluarga: [
-        { label: 'Galon & Token (50rb)', type: 'out', category: 'Listrik/Air', amount: 50000 },
-        { label: 'WiFi Bulanan (300rb)', type: 'out', category: 'Internet', amount: 300000, special: 'wifi' }
-      ],
       hutang: []
     };
 
@@ -2782,10 +2759,6 @@ body.authenticated #authGate{display:none}
       usaha: {
         out: ['Bahan Baku', 'Gas & Listrik', 'Packaging', 'Iklan/Komisi', 'Bayar Sewa', 'WiFi Bulanan', 'Gaji'],
         in: ['Omzet GrabFood', 'Omzet GoFood', 'Tunai/QRIS', 'Katering/PO']
-      },
-      keluarga: {
-        out: ['Belanja Rumah', 'Listrik/Air', 'Internet', 'Anak/Sekolah', 'Transport', 'Kesehatan'],
-        in: ['Gaji Pemilik', 'Bonus/Tambahan', 'Dana Darurat']
       },
       hutang: {
         out: ['Pinjaman GrabFood', 'Pinjaman GoFood', 'Sewa Tempat'],
@@ -2824,7 +2797,6 @@ body.authenticated #authGate{display:none}
     const INITIAL_STATE = {
       balances: {
         usaha: 4250000,
-        keluarga: 1850000,
         debts: {
           grabfood: 3500000,
           gofood: 3000000,
@@ -2835,11 +2807,9 @@ body.authenticated #authGate{display:none}
         { id: 1, pocket: 'usaha', type: 'in', category: 'Omzet GrabFood', amount: 850000, note: 'Settlement bersih pagi', date: todayISO(), time: '08:15' },
         { id: 2, pocket: 'hutang', type: 'out', category: 'Pinjaman GrabFood', amount: 85000, note: 'Potongan otomatis online', date: todayISO(), time: '08:16' },
         { id: 3, pocket: 'usaha', type: 'out', category: 'Bahan Baku', amount: 320000, note: 'Ayam & bumbu pasar', date: todayISO(), time: '06:40' },
-        { id: 4, pocket: 'keluarga', type: 'out', category: 'Belanja Rumah', amount: 125000, note: 'Beras & galon', date: todayISO(), time: '07:20' }
       ],
       settings: {
         usahaName: 'Dapur Kita',
-        keluargaName: 'Keluarga',
         sewaMonthly: 1500000,
         sewaDueDay: 1,
         lastSewaBilledMonth: currentMonthKey(),
@@ -2857,15 +2827,6 @@ body.authenticated #authGate{display:none}
         soft: '#ECFDF5',
         out: [...DEFAULT_CATEGORIES.usaha.out],
         in: [...DEFAULT_CATEGORIES.usaha.in],
-        presets: []
-      },
-      keluarga: {
-        label: 'Keluarga',
-        icon: '🏠',
-        color: '#3B82F6',
-        soft: '#EFF6FF',
-        out: [...DEFAULT_CATEGORIES.keluarga.out],
-        in: [...DEFAULT_CATEGORIES.keluarga.in],
         presets: []
       },
       hutang: {
@@ -2891,13 +2852,21 @@ body.authenticated #authGate{display:none}
     let snackbarTimer = null;
 
     function ensureStateIntegrity(parsed) {
-      if (!parsed.balances) parsed.balances = { usaha: 0, keluarga: 0, debts: { grabfood: 0, gofood: 0, sewa: 0 } };
+      if (!parsed.balances) parsed.balances = { usaha: 0, debts: { grabfood: 0, gofood: 0, sewa: 0 } };
+      // Arsipkan data kantong keluarga agar tetap tersimpan, tetapi tidak ikut dashboard/perhitungan aktif.
+      parsed.archivedFamilyBalance = Number(parsed.archivedFamilyBalance ?? parsed.balances.keluarga) || 0;
+      parsed.archivedFamilyTransactions = Array.isArray(parsed.archivedFamilyTransactions) ? parsed.archivedFamilyTransactions : [];
+      parsed.archivedFamilyTransactions.push(...parsed.transactions.filter(t => t.pocket === 'keluarga'));
+      parsed.transactions = parsed.transactions.filter(t => t.pocket !== 'keluarga');
+      delete parsed.balances.keluarga;
+      delete parsed.settings?.keluargaName;
       if (!parsed.balances.debts) parsed.balances.debts = { grabfood: 0, gofood: 0, sewa: 0 };
       if (typeof parsed.balances.debts.sewa !== 'number') parsed.balances.debts.sewa = 0;
       if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
       if (!parsed.settings) parsed.settings = JSON.parse(JSON.stringify(INITIAL_STATE.settings));
       if (!parsed.settings.categories) parsed.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-      parsed.settings.presets = { usaha: [], keluarga: [], hutang: [] };
+      parsed.settings.presets = { usaha: [], hutang: [] };
+      if (parsed.settings.categories) delete parsed.settings.categories.keluarga;
       if (typeof parsed.settings.sewaMonthly !== 'number') parsed.settings.sewaMonthly = 1500000;
       if (typeof parsed.settings.sewaDueDay !== 'number') parsed.settings.sewaDueDay = 1;
       if (!parsed.settings.lastSewaBilledMonth) parsed.settings.lastSewaBilledMonth = currentMonthKey();
@@ -3153,7 +3122,7 @@ body.authenticated #authGate{display:none}
     }
 
     function syncCategoriesToConfig() {
-      ['usaha', 'keluarga', 'hutang'].forEach(p => {
+      ['usaha', 'hutang'].forEach(p => {
         CONFIG[p].out = state.settings.categories[p].out;
         CONFIG[p].in = state.settings.categories[p].in;
         CONFIG[p].presets = [];
@@ -3164,31 +3133,23 @@ body.authenticated #authGate{display:none}
       const s = state.settings;
       syncCategoriesToConfig();
       CONFIG.usaha.label = s.usahaName || 'Dapur Kita';
-      CONFIG.keluarga.label = s.keluargaName || 'Keluarga';
-
-      document.getElementById('headerSubtitle').textContent = `${CONFIG.usaha.label} • ${CONFIG.keluarga.label} • Hutang`;
+      document.getElementById('headerSubtitle').textContent = `${CONFIG.usaha.label} • Hutang`;
       document.getElementById('cardNameUsaha').textContent = CONFIG.usaha.label;
-      document.getElementById('cardNameKeluarga').textContent = CONFIG.keluarga.label;
-      document.getElementById('summaryLabelKeluarga').textContent = `Total ${CONFIG.keluarga.label}`;
       document.getElementById('tabUsaha').textContent = CONFIG.usaha.label;
-      document.getElementById('tabKeluarga').textContent = CONFIG.keluarga.label;
       document.getElementById('manageTabUsaha').textContent = CONFIG.usaha.label;
-      document.getElementById('manageTabKeluarga').textContent = CONFIG.keluarga.label;
       // Tab preset sudah dihapus dari UI; jangan akses elemen yang tidak lagi ada.
     }
 
     function renderDashboard() {
       applySettingsToConfig();
-      const liquid = state.balances.usaha + state.balances.keluarga;
+      const liquid = state.balances.usaha;
       const totDebt = totalDebt();
       document.getElementById('totalLiquid').textContent = rp(liquid);
       const businessCashBalance = document.getElementById('businessCashBalance');
       if (businessCashBalance) businessCashBalance.textContent = rp(state.balances.usaha);
       document.getElementById('balUsaha').textContent = rp(state.balances.usaha);
-      document.getElementById('balKeluarga').textContent = rp(state.balances.keluarga);
       document.getElementById('balHutang').textContent = rp(totDebt);
       renderDebtBreakdown();
-      document.getElementById('balKeluargaSummary').textContent = rp(state.balances.keluarga);
       document.getElementById('balHutangSummary').textContent = rp(totDebt);
 
       let sumIn = 0, sumOut = 0;
@@ -3266,9 +3227,7 @@ body.authenticated #authGate{display:none}
       closeAllSheets();
       const s = state.settings;
       document.getElementById('setUsahaName').value = s.usahaName;
-      document.getElementById('setKeluargaName').value = s.keluargaName;
       document.getElementById('setBalUsaha').value = state.balances.usaha || 0;
-      document.getElementById('setBalKeluarga').value = state.balances.keluarga || 0;
       renderInitialDebtFields();
       document.getElementById('setSewaMonthly').value = s.sewaMonthly || 0;
       document.getElementById('setSewaDueDay').value = s.sewaDueDay || 1;
@@ -3288,7 +3247,6 @@ body.authenticated #authGate{display:none}
     function saveSettingsSection(section) {
       if (section === 'saldo') {
         state.balances.usaha = Math.max(0, parseInt(document.getElementById('setBalUsaha').value || '0', 10) || 0);
-        state.balances.keluarga = Math.max(0, parseInt(document.getElementById('setBalKeluarga').value || '0', 10) || 0);
       } else if (section === 'hutang') {
         const nextDebtBalances = {};
         document.querySelectorAll('.initial-debt-input').forEach(input => {
@@ -3313,14 +3271,12 @@ body.authenticated #authGate{display:none}
 
     function startRealData() {
       const balUsaha = parseInt(document.getElementById('setBalUsaha').value || '0', 10);
-      const balKeluarga = parseInt(document.getElementById('setBalKeluarga').value || '0', 10);
       const nextDebtBalances = {};
       document.querySelectorAll('.initial-debt-input').forEach(input => {
         nextDebtBalances[input.dataset.debtKey] = Math.max(0, Number.parseInt(input.value || '0', 10) || 0);
       });
 
       state.balances.usaha = balUsaha;
-      state.balances.keluarga = balKeluarga;
       state.balances.debts = { ...state.balances.debts, ...nextDebtBalances };
       state.transactions = [];
       state.settings.lastSewaBilledMonth = currentMonthKey();
@@ -3646,10 +3602,7 @@ body.authenticated #authGate{display:none}
         return;
       }
       const val = parseInt(amountStr || '0', 10);
-      if (currentType === 'out' && currentPocket === 'keluarga' && val > state.balances.keluarga) {
-        warn.textContent = `⚠ Pengeluaran melebihi sisa anggaran ${CONFIG.keluarga.label} (${rp(state.balances.keluarga)})`;
-        warn.classList.add('show');
-      } else if (currentType === 'out' && currentPocket === 'usaha' && val > state.balances.usaha * 0.6) {
+      if (currentType === 'out' && currentPocket === 'usaha' && val > state.balances.usaha * 0.6) {
         warn.textContent = `⚠ Transaksi besar: memakai >60% kas putar ${CONFIG.usaha.label}`;
         warn.classList.add('show');
       } else {
@@ -3678,15 +3631,7 @@ body.authenticated #authGate{display:none}
       const date = document.getElementById('txDateInput').value || todayISO();
       const time = document.getElementById('txTimeInput').value || nowTime();
 
-      if (currentCategory === 'Transfer Gaji' && currentPocket === 'usaha' && currentType === 'out') {
-        state.balances.usaha -= rawVal;
-        state.balances.keluarga += rawVal;
-        state.transactions.unshift(
-          { id: Date.now() + 1, pocket: 'keluarga', type: 'in', category: 'Gaji Pemilik', amount: rawVal, note: 'Dari ' + CONFIG.usaha.label, date, time },
-          { id: Date.now(), pocket: 'usaha', type: 'out', category: 'Transfer Gaji', amount: rawVal, note: 'Ke Rekening ' + CONFIG.keluarga.label, date, time }
-        );
-        showSnackbar('Gaji Pemilik ' + rp(rawVal) + ' ditransfer', true);
-      } else if (currentCategory === 'Bayar Sewa' && currentPocket === 'usaha' && currentType === 'out') {
+      if (currentCategory === 'Bayar Sewa' && currentPocket === 'usaha' && currentType === 'out') {
         // Pembayaran sewa nyata: kurangi kas Dapur Kita & kurangi hutang Sewa Tempat sekaligus
         state.balances.usaha -= rawVal;
         state.balances.debts.sewa = Math.max(0, (state.balances.debts.sewa || 0) - rawVal);
