@@ -2749,7 +2749,6 @@ body.authenticated #authGate{display:none}
       usaha: [
         { label: '+1 Gas 3kg (22rb)', type: 'out', category: 'Gas & Listrik', amount: 22000 },
         { label: 'WiFi Bulanan (300rb)', type: 'out', category: 'WiFi Bulanan', amount: 300000, special: 'wifi' },
-        { label: 'Gaji Pemilik → Keluarga (500rb)', type: 'out', category: 'Transfer Gaji', amount: 500000, special: 'salary' },
         { label: 'Bayar Sewa Tempat', type: 'out', category: 'Bayar Sewa', amount: 1500000, special: 'sewa' }
       ],
       hutang: []
@@ -2853,6 +2852,7 @@ body.authenticated #authGate{display:none}
 
     function ensureStateIntegrity(parsed) {
       if (!parsed.balances) parsed.balances = { usaha: 0, debts: { grabfood: 0, gofood: 0, sewa: 0 } };
+      if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
       // Arsipkan data kantong keluarga agar tetap tersimpan, tetapi tidak ikut dashboard/perhitungan aktif.
       parsed.archivedFamilyBalance = Number(parsed.archivedFamilyBalance ?? parsed.balances.keluarga) || 0;
       parsed.archivedFamilyTransactions = Array.isArray(parsed.archivedFamilyTransactions) ? parsed.archivedFamilyTransactions : [];
@@ -2862,11 +2862,13 @@ body.authenticated #authGate{display:none}
       delete parsed.settings?.keluargaName;
       if (!parsed.balances.debts) parsed.balances.debts = { grabfood: 0, gofood: 0, sewa: 0 };
       if (typeof parsed.balances.debts.sewa !== 'number') parsed.balances.debts.sewa = 0;
-      if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
       if (!parsed.settings) parsed.settings = JSON.parse(JSON.stringify(INITIAL_STATE.settings));
       if (!parsed.settings.categories) parsed.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
       parsed.settings.presets = { usaha: [], hutang: [] };
-      if (parsed.settings.categories) delete parsed.settings.categories.keluarga;
+      if (parsed.settings.categories) {
+        delete parsed.settings.categories.keluarga;
+        if (Array.isArray(parsed.settings.categories.usaha?.out)) parsed.settings.categories.usaha.out = parsed.settings.categories.usaha.out.filter(name => name !== 'Transfer Gaji');
+      }
       if (typeof parsed.settings.sewaMonthly !== 'number') parsed.settings.sewaMonthly = 1500000;
       if (typeof parsed.settings.sewaDueDay !== 'number') parsed.settings.sewaDueDay = 1;
       if (!parsed.settings.lastSewaBilledMonth) parsed.settings.lastSewaBilledMonth = currentMonthKey();
@@ -3290,6 +3292,7 @@ body.authenticated #authGate{display:none}
 
     /* Kelola Sub-Transaksi (Kategori) */
     function setManagePocket(p) {
+      if (p !== 'usaha' && p !== 'hutang') return;
       managePocket = p;
       document.querySelectorAll('[data-manage-pocket]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.managePocket === p);
@@ -3516,6 +3519,7 @@ body.authenticated #authGate{display:none}
     }
 
     function setPocket(pocket) {
+      if (pocket !== 'usaha' && pocket !== 'hutang') return;
       currentPocket = pocket;
       document.querySelectorAll('[data-pocket]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.pocket === pocket);
