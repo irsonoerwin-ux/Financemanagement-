@@ -3104,35 +3104,19 @@ body.authenticated #authGate{display:none}
       syncCategoriesToConfig();
       CONFIG.usaha.label = s.usahaName || 'Dapur Kita';
       document.getElementById('headerSubtitle').textContent = `${CONFIG.usaha.label} • Hutang`;
-      document.getElementById('cardNameUsaha').textContent = CONFIG.usaha.label;
-      document.getElementById('tabUsaha').textContent = CONFIG.usaha.label;
+      const cardNameUsaha = document.getElementById('cardNameUsaha');
+      if (cardNameUsaha) cardNameUsaha.textContent = CONFIG.usaha.label;
+      const tabUsaha = document.getElementById('tabUsaha');
+      if (tabUsaha) tabUsaha.textContent = CONFIG.usaha.label;
       document.getElementById('manageTabUsaha').textContent = CONFIG.usaha.label;
       // Tab preset sudah dihapus dari UI; jangan akses elemen yang tidak lagi ada.
     }
 
     function renderDashboard() {
       applySettingsToConfig();
-      const liquid = state.balances.usaha;
-      const totDebt = totalDebt();
-      document.getElementById('totalLiquid').textContent = rp(liquid);
       const businessCashBalance = document.getElementById('businessCashBalance');
-      if (businessCashBalance) businessCashBalance.textContent = rp(state.balances.usaha);
-      document.getElementById('balUsaha').textContent = rp(state.balances.usaha);
-      document.getElementById('balHutang').textContent = rp(totDebt);
+      if (businessCashBalance) businessCashBalance.textContent = rp(Number(state.balances.usaha) || 0);
       renderDebtBreakdown();
-      document.getElementById('balHutangSummary').textContent = rp(totDebt);
-
-      let sumIn = 0, sumOut = 0;
-      const today = todayISO();
-      state.transactions.forEach(t => {
-        if (t.pocket === 'hutang') return;
-        if (t.date === today) {
-          if (t.type === 'in') sumIn += t.amount;
-          else sumOut += t.amount;
-        }
-      });
-      document.getElementById('todayIn').textContent = '+' + rp(sumIn);
-      document.getElementById('todayOut').textContent = '-' + rp(sumOut);
       renderTransactionHistory();
     }
 
