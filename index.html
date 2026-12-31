@@ -3467,7 +3467,7 @@ body.authenticated #authGate{display:none}
       document.getElementById('typeIn').classList.toggle('active', currentType === 'in');
       document.getElementById('typeSet').classList.toggle('active', currentType === 'set');
       document.getElementById('btnSaveMain').textContent = isDebt
-        ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
+        ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'loan' ? 'Tambah Pinjaman' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
         : 'Simpan Transaksi';
       renderChips();
       updateDebtHint();
@@ -3489,7 +3489,7 @@ body.authenticated #authGate{display:none}
       document.getElementById('typeOut').textContent = currentPocket === 'hutang' ? '− Catat Pembayaran' : '− Keluar';
       document.getElementById('typeIn').textContent = currentPocket === 'hutang' ? '+ Tambah Tagihan' : '+ Masuk';
       document.getElementById('btnSaveMain').textContent = currentPocket === 'hutang'
-        ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
+        ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'loan' ? 'Tambah Pinjaman' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
         : 'Simpan Transaksi';
       renderChips();
       updateDebtHint();
