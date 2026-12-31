@@ -2513,21 +2513,6 @@ body.authenticated #authGate{display:none}
         </div>
 
         <div class="settings-group">
-          <div class="settings-group-title">Kewajiban Tetap: Sewa Tempat (Otomatis)</div>
-          <div class="form-row-2">
-            <div class="form-field">
-              <label for="setSewaMonthly">Sewa / Bulan (Rp)</label>
-              <input type="number" id="setSewaMonthly" class="form-input num" value="1500000" />
-            </div>
-            <div class="form-field">
-              <label for="setSewaDueDay">Jatuh Tempo (Tgl 1–28)</label>
-              <input type="number" id="setSewaDueDay" class="form-input num" min="1" max="28" value="1" />
-            </div>
-          </div>
-          <button type="button" class="btn-save" style="width:100%;margin-top:10px;" onclick="saveSettingsSection('sewa')">Simpan Kewajiban Sewa</button>
-        </div>
-
-        <div class="settings-group">
           <div class="settings-group-title">Kelola Sub-Transaksi (Kategori)</div>
 
           <div class="pocket-tabs" style="margin-bottom:8px;">
@@ -2782,9 +2767,6 @@ body.authenticated #authGate{display:none}
       ],
       settings: {
         usahaName: 'Dapur Kita',
-        sewaMonthly: 1250000,
-        sewaDueDay: 9,
-        lastSewaBilledMonth: currentMonthKey(),
         softWarning: true,
         categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
         presets: JSON.parse(JSON.stringify(DEFAULT_PRESETS))
@@ -2841,12 +2823,6 @@ body.authenticated #authGate{display:none}
         delete parsed.settings.categories.keluarga;
         if (Array.isArray(parsed.settings.categories.usaha?.out)) parsed.settings.categories.usaha.out = parsed.settings.categories.usaha.out.filter(name => name !== 'Transfer Gaji');
       }
-      if (typeof parsed.settings.sewaMonthly !== 'number') parsed.settings.sewaMonthly = 1250000;
-      else if (parsed.settings.sewaMonthly === 1500000) parsed.settings.sewaMonthly = 1250000;
-      if (typeof parsed.settings.sewaDueDay !== 'number') parsed.settings.sewaDueDay = 9;
-      else if (parsed.settings.sewaDueDay === 1) parsed.settings.sewaDueDay = 9;
-      if (!parsed.settings.lastSewaBilledMonth) parsed.settings.lastSewaBilledMonth = currentMonthKey();
-
       // Pastikan sub-kategori Sewa Tempat & WiFi Bulanan tersedia bagi pengguna lama
       if (!parsed.settings.categories.hutang.out.includes('Sewa Tempat')) {
         parsed.settings.categories.hutang.out.push('Sewa Tempat');
@@ -2880,60 +2856,7 @@ body.authenticated #authGate{display:none}
       queueCloudSync();
     }
 
-    // Akumulasikan semua tagihan sewa yang sudah melewati jatuh tempo.
-    // lastSewaBilledMonth menjadi penanda terakhir agar tiap bulan hanya ditagihkan sekali.
-    function checkAutoSewaBilling() {
-      const s = state.settings;
-      const monthlyRent = Number(s.sewaMonthly) || 0;
-      if (monthlyRent <= 0) return;
-
-      const now = new Date();
-      const currentMonth = currentMonthKey();
-      const dueDay = Math.min(31, Math.max(1, Number(s.sewaDueDay) || 9));
-      const lastBilled = /^\d{4}-\d{2}$/.test(s.lastSewaBilledMonth || '')
-        ? s.lastSewaBilledMonth
-        : currentMonth;
-
-      // Bulan-bulan sebelumnya selalu sudah jatuh tempo; bulan berjalan menunggu tanggal jatuh tempo.
-      const billingThroughMonth = now.getDate() >= dueDay
-        ? currentMonth
-        : (() => {
-            const previousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-            return `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`;
-          })();
-      if (billingThroughMonth <= lastBilled) return;
-
-      const [lastYear, lastMonth] = lastBilled.split('-').map(Number);
-      const cursor = new Date(Date.UTC(lastYear, lastMonth, 1));
-      const dueMonths = [];
-
-      while (dueMonths.length < 1200) {
-        const monthKey = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, '0')}`;
-        if (monthKey > billingThroughMonth) break;
-        dueMonths.push(monthKey);
-        cursor.setUTCMonth(cursor.getUTCMonth() + 1);
-      }
-
-      if (!dueMonths.length) return;
-
-      const transactionTime = nowTime();
-      dueMonths.forEach((monthKey, index) => {
-        state.balances.debts.sewa = (state.balances.debts.sewa || 0) + monthlyRent;
-        state.transactions.unshift({
-          id: Date.now() + index,
-          pocket: 'hutang',
-          type: 'in',
-          category: 'Sewa Tempat',
-          amount: monthlyRent,
-          note: `Tagihan otomatis ${formatMonthID(monthKey)}`,
-          date: `${monthKey}-${String(dueDay).padStart(2, '0')}`,
-          time: transactionTime
-        });
-      });
-
-      state.settings.lastSewaBilledMonth = dueMonths[dueMonths.length - 1];
-      persistState();
-    }
+    // Penagihan sewa otomatis dinonaktifkan; fitur ini disusun ulang terpisah.
 
     const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
@@ -3216,8 +3139,6 @@ body.authenticated #authGate{display:none}
       document.getElementById('setUsahaName').value = s.usahaName;
       document.getElementById('setBalUsaha').value = state.balances.usaha || 0;
       renderInitialDebtFields();
-      document.getElementById('setSewaMonthly').value = s.sewaMonthly || 0;
-      document.getElementById('setSewaDueDay').value = s.sewaDueDay || 1;
       document.getElementById('setSoftWarning').checked = s.softWarning;
       renderManageCategories();
       renderInitialDebtFields();
@@ -3240,9 +3161,6 @@ body.authenticated #authGate{display:none}
           nextDebtBalances[input.dataset.debtKey] = Math.max(0, parseInt(input.value || '0', 10) || 0);
         });
         state.balances.debts = { ...state.balances.debts, ...nextDebtBalances };
-      } else if (section === 'sewa') {
-        state.settings.sewaMonthly = Math.max(0, parseInt(document.getElementById('setSewaMonthly').value || '0', 10) || 0);
-        state.settings.sewaDueDay = Math.min(31, Math.max(1, parseInt(document.getElementById('setSewaDueDay').value || '9', 10) || 9));
       } else {
         return;
       }
@@ -3251,7 +3169,6 @@ body.authenticated #authGate{display:none}
       const messages = {
         saldo: 'Saldo awal kas berhasil disimpan',
         hutang: 'Hutang awal per kategori berhasil disimpan',
-        sewa: 'Pengaturan kewajiban sewa berhasil disimpan',
       };
       showSnackbar(messages[section], false);
     }
@@ -3489,12 +3406,7 @@ body.authenticated #authGate{display:none}
     function updateDebtHint() {
       const hint = document.getElementById('debtHint');
       if (currentPocket !== 'hutang') {
-        if (currentPocket === 'usaha' && currentCategory === 'Bayar Sewa' && currentType === 'out') {
-          hint.innerHTML = `🏠 <strong>Bayar Sewa Tempat:</strong> Otomatis mengurangi saldo kas <strong>${CONFIG.usaha.label}</strong> &amp; sisa hutang <strong>Sewa Tempat</strong> (${rp(state.balances.debts.sewa || 0)}).`;
-          hint.classList.add('show');
-        } else {
-          hint.classList.remove('show');
-        }
+        hint.classList.remove('show');
         return;
       }
       const key = getDebtPlatformKey(currentCategory);
@@ -3669,26 +3581,7 @@ body.authenticated #authGate{display:none}
       const date = document.getElementById('txDateInput').value || todayISO();
       const time = document.getElementById('txTimeInput').value || nowTime();
 
-      if (currentCategory === 'Bayar Sewa' && currentPocket === 'usaha' && currentType === 'out') {
-        const rentDebt = Number(state.balances.debts.sewa) || 0;
-        if (rawVal > rentDebt) {
-          showSnackbar(`Pembayaran melebihi sisa hutang sewa ${rp(rentDebt)}. Gunakan transaksi pengeluaran biasa untuk sewa di muka.`, false);
-          return;
-        }
-        if (rawVal > (Number(state.balances.usaha) || 0)) {
-          showSnackbar('Saldo kas Dapur Kita tidak cukup untuk pembayaran sewa.', false);
-          return;
-        }
-        if (!confirm(`Konfirmasi pembayaran sewa ${rp(rawVal)}? Kas dan sisa hutang sewa sama-sama berkurang.`)) return;
-        const groupId = Date.now();
-        state.balances.usaha -= rawVal;
-        state.balances.debts.sewa = rentDebt - rawVal;
-        state.transactions.unshift(
-          { id: groupId + 1, linkGroup: groupId, pocket: 'hutang', type: 'out', category: 'Sewa Tempat', amount: rawVal, note: note || `Dibayar dari ${CONFIG.usaha.label}`, date, time },
-          { id: groupId, linkGroup: groupId, pocket: 'usaha', type: 'out', category: 'Bayar Sewa', amount: rawVal, note: note || 'Pembayaran sewa tempat', date, time }
-        );
-        showSnackbar(`Bayar Sewa ${rp(rawVal)} tercatat (kas & hutang berkurang)`, true);
-      } else if (currentPocket === 'hutang') {
+      if (currentPocket === 'hutang') {
         const key = getDebtPlatformKey(currentCategory);
         const oldBal = Number(state.balances.debts[key]) || 0;
         const platformDebt = isPlatformDebt(currentCategory);
@@ -4539,7 +4432,6 @@ body.authenticated #authGate{display:none}
 
     // Kegagalan saat merender dashboard tidak boleh mematikan alur login.
     try {
-      checkAutoSewaBilling();
       renderDashboard();
       renderAnalyticsDashboard();
       scheduleJakartaMidnightRefresh();
