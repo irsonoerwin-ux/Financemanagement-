@@ -2426,7 +2426,8 @@ body.authenticated #authGate{display:none}
         <div class="type-toggle">
           <button class="type-btn active" id="typeOut" onclick="setType('out')">− Keluar</button>
           <button class="type-btn" id="typeIn" onclick="setType('in')">+ Masuk</button>
-          <button class="type-btn" id="typeSet" onclick="setType('set')" style="display:none;">↻ Update Total</button>
+          <button class="type-btn" id="typeSet" onclick="setType('set')" style="display:none;">↻ Update Sisa Hutang</button>
+          <button class="type-btn" id="typeLoan" onclick="setType('loan')" style="display:none;">＋ Tambah Pinjaman</button>
         </div>
       </div>
 
@@ -3093,7 +3094,11 @@ body.authenticated #authGate{display:none}
         let titleText = t.category;
 
         if (t.pocket === 'hutang') {
-          if (t.type === 'out') {
+          if (t.subtype === 'loan_drawdown') {
+            amtClass = 'debt-up';
+            prefix = '+';
+            titleText = `Pencairan Pinjaman • ${t.category}`;
+          } else if (t.type === 'out') {
             amtClass = 'debt-down';
             prefix = '−';
             titleText = `Pembayaran Hutang • ${t.category}`;
@@ -3367,7 +3372,7 @@ body.authenticated #authGate{display:none}
       const rows = [['Tanggal', 'Waktu', 'Kantong', 'Tipe', 'Kategori', 'Nominal', 'Catatan']];
       state.transactions.forEach(t => {
         const tipeLabel = t.pocket === 'hutang'
-          ? (t.type === 'out' ? 'Pembayaran Hutang' : 'Tambah Tagihan')
+          ? (t.subtype === 'loan_drawdown' ? 'Pencairan Pinjaman' : t.type === 'out' ? 'Pembayaran Hutang' : 'Tambah Tagihan')
           : (t.type === 'in' ? 'Masuk' : 'Keluar');
         rows.push([
           t.date || '',
@@ -3412,7 +3417,7 @@ body.authenticated #authGate{display:none}
       const key = getDebtPlatformKey(currentCategory);
       const curBal = state.balances.debts[key] || 0;
       if (isPlatformDebt(currentCategory)) {
-        hint.innerHTML = `↻ <strong>Hutang Platform</strong> — Sisa saat ini: <strong>${rp(curBal)}</strong>. Pilih “Update Sisa Hutang” dan masukkan saldo terbaru dari aplikasi platform setelah potongan settlement. Selisih tidak mengurangi kas usaha lagi; omzet dicatat sebesar dana bersih yang diterima.`;
+        hint.innerHTML = `↻ <strong>Hutang Platform</strong> — Sisa saat ini: <strong>${rp(curBal)}</strong>. “Tambah Pinjaman” mencatat dana pinjaman yang benar-benar diterima: kas dan hutang bertambah sebesar nominal yang dimasukkan. “Update Sisa Hutang” menyamakan saldo dengan aplikasi platform tanpa mengubah kas.`;
       } else {
         hint.innerHTML = `<strong>${currentCategory}</strong> — Sisa hutang saat ini: <strong>${rp(curBal)}</strong>. “Tambah Tagihan” menambah kewajiban. “Catat Pembayaran” mengurangi hutang sekaligus kas Dapur Kita dan membuat transaksi pengeluaran otomatis. Catatan wajib diisi.`;
       }
@@ -3429,9 +3434,10 @@ body.authenticated #authGate{display:none}
       const isDebt = pocket === 'hutang';
       const platformMode = isDebt && isPlatformDebt(currentCategory);
       document.getElementById('typeSet').style.display = platformMode ? 'inline-block' : 'none';
+      document.getElementById('typeLoan').style.display = platformMode ? 'inline-block' : 'none';
       document.getElementById('typeOut').style.display = platformMode ? 'none' : 'inline-block';
       document.getElementById('typeIn').style.display = platformMode ? 'none' : 'inline-block';
-      if (platformMode) currentType = 'set';
+      if (platformMode && !['set','loan'].includes(currentType)) currentType = 'set';
       else if (currentType === 'set') currentType = 'out';
       document.getElementById('typeOut').textContent = isDebt ? '− Catat Pembayaran' : '− Keluar';
       document.getElementById('typeIn').textContent = isDebt ? '+ Tambah Tagihan' : '+ Masuk';
@@ -3446,11 +3452,13 @@ body.authenticated #authGate{display:none}
       document.getElementById('typeOut').classList.toggle('active', currentType === 'out');
       document.getElementById('typeIn').classList.toggle('active', currentType === 'in');
       document.getElementById('typeSet').classList.toggle('active', currentType === 'set');
+      document.getElementById('typeLoan').classList.toggle('active', currentType === 'loan');
 
       const cats = getActiveCategoryList();
       currentCategory = cats[0];
       const platformModeAfterCategory = isDebt && isPlatformDebt(currentCategory);
       document.getElementById('typeSet').style.display = platformModeAfterCategory ? 'inline-block' : 'none';
+      document.getElementById('typeLoan').style.display = platformModeAfterCategory ? 'inline-block' : 'none';
       document.getElementById('typeOut').style.display = platformModeAfterCategory ? 'none' : 'inline-block';
       document.getElementById('typeIn').style.display = platformModeAfterCategory ? 'none' : 'inline-block';
       if (platformModeAfterCategory) currentType = 'set';
@@ -3471,10 +3479,13 @@ body.authenticated #authGate{display:none}
       document.getElementById('typeOut').classList.toggle('active', type === 'out');
       document.getElementById('typeIn').classList.toggle('active', type === 'in');
       document.getElementById('typeSet').classList.toggle('active', type === 'set');
+      document.getElementById('typeLoan').classList.toggle('active', type === 'loan');
       const activeCategories = getActiveCategoryList();
       if (!activeCategories.includes(currentCategory)) currentCategory = activeCategories[0];
-      if (currentPocket === 'hutang' && !isPlatformDebt(currentCategory) && type === 'set') currentType = 'out';
-      document.getElementById('typeSet').style.display = currentPocket === 'hutang' && isPlatformDebt(currentCategory) ? 'inline-block' : 'none';
+      if (currentPocket === 'hutang' && !isPlatformDebt(currentCategory) && ['set','loan'].includes(type)) currentType = 'out';
+      const platformMode = currentPocket === 'hutang' && isPlatformDebt(currentCategory);
+      document.getElementById('typeSet').style.display = platformMode ? 'inline-block' : 'none';
+      document.getElementById('typeLoan').style.display = platformMode ? 'inline-block' : 'none';
       document.getElementById('typeOut').textContent = currentPocket === 'hutang' ? '− Catat Pembayaran' : '− Keluar';
       document.getElementById('typeIn').textContent = currentPocket === 'hutang' ? '+ Tambah Tagihan' : '+ Masuk';
       document.getElementById('btnSaveMain').textContent = currentPocket === 'hutang'
@@ -3496,18 +3507,20 @@ body.authenticated #authGate{display:none}
         b.onclick = () => {
           currentCategory = c;
           const platformMode = currentPocket === 'hutang' && isPlatformDebt(c);
-          if (platformMode) currentType = 'set';
-          else if (currentType === 'set') currentType = 'out';
+          if (platformMode && !['set','loan'].includes(currentType)) currentType = 'set';
+          else if (!platformMode && ['set','loan'].includes(currentType)) currentType = 'out';
           document.getElementById('typeSet').style.display = platformMode ? 'inline-block' : 'none';
+          document.getElementById('typeLoan').style.display = platformMode ? 'inline-block' : 'none';
           document.getElementById('typeOut').style.display = platformMode ? 'none' : 'inline-block';
           document.getElementById('typeIn').style.display = platformMode ? 'none' : 'inline-block';
           document.getElementById('typeOut').classList.toggle('active', currentType === 'out');
           document.getElementById('typeIn').classList.toggle('active', currentType === 'in');
           document.getElementById('typeSet').classList.toggle('active', currentType === 'set');
+          document.getElementById('typeLoan').classList.toggle('active', currentType === 'loan');
           document.getElementById('typeOut').textContent = currentPocket === 'hutang' ? '− Catat Pembayaran' : '− Keluar';
           document.getElementById('typeIn').textContent = currentPocket === 'hutang' ? '+ Tambah Tagihan' : '+ Masuk';
           document.getElementById('btnSaveMain').textContent = currentPocket === 'hutang'
-            ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
+            ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'loan' ? 'Tambah Pinjaman' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
             : 'Simpan Transaksi';
           renderChips();
           updateDebtHint();
@@ -3571,7 +3584,7 @@ body.authenticated #authGate{display:none}
         showSnackbar('Masukkan total sisa hutang terbaru', false);
         return;
       }
-      if (currentPocket === 'hutang' && !isPlatformDebt(currentCategory) && !document.getElementById('noteInput').value.trim()) {
+      if (currentPocket === 'hutang' && (!isPlatformDebt(currentCategory) || currentType === 'loan') && !document.getElementById('noteInput').value.trim()) {
         showSnackbar('Catatan wajib diisi untuk tagihan atau pembayaran hutang', false);
         return;
       }
@@ -3607,8 +3620,22 @@ body.authenticated #authGate{display:none}
           showSnackbar(diff > 0
             ? `Potongan platform ${rp(adjAmount)} tercatat. Kas usaha tidak dikurangi lagi.`
             : `Saldo hutang platform bertambah ${rp(adjAmount)} melalui koreksi.`, true);
+        } else if (platformDebt && currentType === 'loan') {
+          if (!note) {
+            showSnackbar('Catatan wajib diisi untuk pencairan pinjaman.', false);
+            return;
+          }
+          if (!confirm(`Konfirmasi pencairan pinjaman ${currentCategory}?\\n\\nDana diterima: ${rp(rawVal)}\\nHutang bertambah: ${rp(rawVal)}\\nKas Dapur Kita bertambah: ${rp(rawVal)}.\\n\\nMasukkan nominal dana yang benar-benar masuk ke kas/rekening.`)) return;
+          const groupId = Date.now();
+          state.balances.debts[key] = oldBal + rawVal;
+          state.balances.usaha = (Number(state.balances.usaha) || 0) + rawVal;
+          state.transactions.unshift(
+            { id: groupId + 1, linkGroup: groupId, pocket: 'hutang', type: 'in', subtype: 'loan_drawdown', category: currentCategory, amount: rawVal, note: 'Pencairan pinjaman: ' + note, date, time },
+            { id: groupId, linkGroup: groupId, pocket: 'usaha', type: 'in', category: 'Pencairan Pinjaman: ' + currentCategory, amount: rawVal, note, date, time }
+          );
+          showSnackbar(`Pinjaman ${rp(rawVal)} tercatat. Kas dan hutang bertambah.`, true);
         } else if (platformDebt) {
-          showSnackbar('Hutang platform hanya boleh diubah melalui Update Sisa Hutang.', false);
+          showSnackbar('Untuk hutang platform, gunakan Tambah Pinjaman atau Update Sisa Hutang.', false);
           return;
         } else if (currentType === 'out') {
           if (rawVal > oldBal) {
