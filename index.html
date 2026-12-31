@@ -2782,8 +2782,8 @@ body.authenticated #authGate{display:none}
       ],
       settings: {
         usahaName: 'Dapur Kita',
-        sewaMonthly: 1500000,
-        sewaDueDay: 1,
+        sewaMonthly: 1250000,
+        sewaDueDay: 9,
         lastSewaBilledMonth: currentMonthKey(),
         softWarning: true,
         categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
@@ -2841,8 +2841,10 @@ body.authenticated #authGate{display:none}
         delete parsed.settings.categories.keluarga;
         if (Array.isArray(parsed.settings.categories.usaha?.out)) parsed.settings.categories.usaha.out = parsed.settings.categories.usaha.out.filter(name => name !== 'Transfer Gaji');
       }
-      if (typeof parsed.settings.sewaMonthly !== 'number') parsed.settings.sewaMonthly = 1500000;
-      if (typeof parsed.settings.sewaDueDay !== 'number') parsed.settings.sewaDueDay = 1;
+      if (typeof parsed.settings.sewaMonthly !== 'number') parsed.settings.sewaMonthly = 1250000;
+      else if (parsed.settings.sewaMonthly === 1500000) parsed.settings.sewaMonthly = 1250000;
+      if (typeof parsed.settings.sewaDueDay !== 'number') parsed.settings.sewaDueDay = 9;
+      else if (parsed.settings.sewaDueDay === 1) parsed.settings.sewaDueDay = 9;
       if (!parsed.settings.lastSewaBilledMonth) parsed.settings.lastSewaBilledMonth = currentMonthKey();
 
       // Pastikan sub-kategori Sewa Tempat & WiFi Bulanan tersedia bagi pengguna lama
@@ -2887,7 +2889,7 @@ body.authenticated #authGate{display:none}
 
       const now = new Date();
       const currentMonth = currentMonthKey();
-      const dueDay = Math.min(28, Math.max(1, Number(s.sewaDueDay) || 1));
+      const dueDay = Math.min(31, Math.max(1, Number(s.sewaDueDay) || 9));
       const lastBilled = /^\d{4}-\d{2}$/.test(s.lastSewaBilledMonth || '')
         ? s.lastSewaBilledMonth
         : currentMonth;
@@ -3240,7 +3242,7 @@ body.authenticated #authGate{display:none}
         state.balances.debts = { ...state.balances.debts, ...nextDebtBalances };
       } else if (section === 'sewa') {
         state.settings.sewaMonthly = Math.max(0, parseInt(document.getElementById('setSewaMonthly').value || '0', 10) || 0);
-        state.settings.sewaDueDay = Math.min(28, Math.max(1, parseInt(document.getElementById('setSewaDueDay').value || '1', 10) || 1));
+        state.settings.sewaDueDay = Math.min(31, Math.max(1, parseInt(document.getElementById('setSewaDueDay').value || '9', 10) || 9));
       } else {
         return;
       }
