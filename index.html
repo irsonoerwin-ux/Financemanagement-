@@ -3405,7 +3405,7 @@ body.authenticated #authGate{display:none}
     function getDebtPlatformKey(categoryName) { return debtCategoryKey(categoryName); }
 
     function isPlatformDebt(categoryName) {
-      return /grabfood|gofood|shopee\s*food|platform/i.test(String(categoryName || ''));
+      return /grabfood|gofood|gopay|shopee\s*food|platform/i.test(String(categoryName || ''));
     }
 
     function updateDebtHint() {
