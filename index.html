@@ -3494,7 +3494,7 @@ body.authenticated #authGate{display:none}
       const key = getDebtPlatformKey(currentCategory);
       const curBal = state.balances.debts[key] || 0;
       if (currentType === 'set') {
-        hint.innerHTML = `↻ <strong>Update Total Sisa Hutang</strong> — Saldo ${currentCategory} saat ini: <strong>${rp(curBal)}</strong>. Ketik total sisa terbaru; selisih dihitung otomatis tanpa memotong kas usaha.`;
+        hint.innerHTML = `↻ <strong>Update Sisa Hutang Platform</strong> — Saldo ${currentCategory} saat ini: <strong>${rp(curBal)}</strong>. Masukkan saldo terbaru sesuai aplikasi platform setelah potongan dari hasil penjualan. Selisih pengurangan dicatat sebagai pembayaran hutang, <strong>tanpa mengurangi kas usaha lagi</strong>. Omzet Dapur Kita dicatat sebesar dana bersih yang diterima.`;
       } else {
         hint.innerHTML = `ℹ️ Mode <strong>Update Hutang</strong>: menyesuaikan kewajiban tanpa memotong saldo kas usaha.`;
       }
@@ -3641,7 +3641,9 @@ body.authenticated #authGate{display:none}
           state.balances.debts[key] = newBal;
           const adjType = diff > 0 ? 'out' : 'in';
           const adjAmount = Math.abs(diff);
-          const autoNote = `Update saldo: ${rp(oldBal)} → ${rp(newBal)}`;
+          const autoNote = diff > 0
+            ? `Potongan otomatis dari hasil penjualan platform: ${rp(oldBal)} → ${rp(newBal)}`
+            : `Penyesuaian saldo hutang platform: ${rp(oldBal)} → ${rp(newBal)}`;
           state.transactions.unshift({
             id: Date.now(),
             pocket: 'hutang',
@@ -3654,8 +3656,8 @@ body.authenticated #authGate{display:none}
           });
           showSnackbar(
             diff > 0
-              ? `Hutang ${currentCategory} berkurang ${rp(adjAmount)}`
-              : `Hutang ${currentCategory} bertambah ${rp(adjAmount)}`,
+              ? `Potongan platform ${rp(adjAmount)} tercatat. Kas usaha tidak dikurangi lagi.`
+              : `Hutang ${currentCategory} bertambah ${rp(adjAmount)} melalui penyesuaian saldo.`,
             true
           );
         } else if (currentType === 'out') {
