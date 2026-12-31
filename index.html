@@ -3480,6 +3480,10 @@ body.authenticated #authGate{display:none}
 
     function getDebtPlatformKey(categoryName) { return debtCategoryKey(categoryName); }
 
+    function isPlatformDebt(categoryName) {
+      return /grabfood|gofood|shopee\s*food|platform/i.test(String(categoryName || ''));
+    }
+
     function updateDebtHint() {
       const hint = document.getElementById('debtHint');
       if (currentPocket !== 'hutang') {
@@ -3493,10 +3497,10 @@ body.authenticated #authGate{display:none}
       }
       const key = getDebtPlatformKey(currentCategory);
       const curBal = state.balances.debts[key] || 0;
-      if (currentType === 'set') {
-        hint.innerHTML = `↻ <strong>Update Sisa Hutang Platform</strong> — Saldo ${currentCategory} saat ini: <strong>${rp(curBal)}</strong>. Masukkan saldo terbaru sesuai aplikasi platform setelah potongan dari hasil penjualan. Selisih pengurangan dicatat sebagai pembayaran hutang, <strong>tanpa mengurangi kas usaha lagi</strong>. Omzet Dapur Kita dicatat sebesar dana bersih yang diterima.`;
+      if (isPlatformDebt(currentCategory)) {
+        hint.innerHTML = `↻ <strong>Hutang Platform</strong> — Sisa saat ini: <strong>${rp(curBal)}</strong>. Pilih “Update Sisa Hutang” dan masukkan saldo terbaru dari aplikasi platform setelah potongan settlement. Selisih tidak mengurangi kas usaha lagi; omzet dicatat sebesar dana bersih yang diterima.`;
       } else {
-        hint.innerHTML = `ℹ️ Mode <strong>Update Hutang</strong>: menyesuaikan kewajiban tanpa memotong saldo kas usaha.`;
+        hint.innerHTML = `<strong>${currentCategory}</strong> — Sisa hutang saat ini: <strong>${rp(curBal)}</strong>. “Tambah Tagihan” menambah kewajiban. “Catat Pembayaran” mengurangi hutang sekaligus kas Dapur Kita dan membuat transaksi pengeluaran otomatis. Catatan wajib diisi.`;
       }
       hint.classList.add('show');
     }
@@ -3509,11 +3513,13 @@ body.authenticated #authGate{display:none}
       });
 
       const isDebt = pocket === 'hutang';
-      document.getElementById('typeSet').style.display = isDebt ? 'inline-block' : 'none';
-      document.getElementById('typeOut').textContent = isDebt ? '− Kurangi' : '− Keluar';
-      document.getElementById('typeIn').textContent = isDebt ? '+ Tambah' : '+ Masuk';
-      document.getElementById('sheetTitle').textContent = isDebt ? 'Update Sisa Hutang' : 'Catat Transaksi Cepat';
-      document.getElementById('btnSaveMain').textContent = isDebt ? 'Update Hutang' : 'Simpan Transaksi';
+      document.getElementById('typeSet').style.display = isDebt && isPlatformDebt(currentCategory) ? 'inline-block' : 'none';
+      document.getElementById('typeOut').textContent = isDebt ? '− Catat Pembayaran' : '− Keluar';
+      document.getElementById('typeIn').textContent = isDebt ? '+ Tambah Tagihan' : '+ Masuk';
+      document.getElementById('sheetTitle').textContent = isDebt ? 'Kelola Hutang' : 'Catat Transaksi Cepat';
+      document.getElementById('btnSaveMain').textContent = isDebt
+        ? (isPlatformDebt(currentCategory) && currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
+        : 'Simpan Transaksi';
 
       if (!isDebt && currentType === 'set') {
         currentType = 'out';
@@ -3535,6 +3541,13 @@ body.authenticated #authGate{display:none}
       document.getElementById('typeIn').classList.toggle('active', type === 'in');
       document.getElementById('typeSet').classList.toggle('active', type === 'set');
       currentCategory = getActiveCategoryList()[0];
+      if (currentPocket === 'hutang' && !isPlatformDebt(currentCategory) && type === 'set') currentType = 'out';
+      document.getElementById('typeSet').style.display = currentPocket === 'hutang' && isPlatformDebt(currentCategory) ? 'inline-block' : 'none';
+      document.getElementById('typeOut').textContent = currentPocket === 'hutang' ? '− Catat Pembayaran' : '− Keluar';
+      document.getElementById('typeIn').textContent = currentPocket === 'hutang' ? '+ Tambah Tagihan' : '+ Masuk';
+      document.getElementById('btnSaveMain').textContent = currentPocket === 'hutang'
+        ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
+        : 'Simpan Transaksi';
       renderChips();
       updateDebtHint();
       updateWarning();
@@ -3550,6 +3563,13 @@ body.authenticated #authGate{display:none}
         b.textContent = c;
         b.onclick = () => {
           currentCategory = c;
+          if (currentPocket === 'hutang' && !isPlatformDebt(c) && currentType === 'set') currentType = 'out';
+          document.getElementById('typeSet').style.display = currentPocket === 'hutang' && isPlatformDebt(c) ? 'inline-block' : 'none';
+          document.getElementById('typeOut').textContent = currentPocket === 'hutang' ? '− Catat Pembayaran' : '− Keluar';
+          document.getElementById('typeIn').textContent = currentPocket === 'hutang' ? '+ Tambah Tagihan' : '+ Masuk';
+          document.getElementById('btnSaveMain').textContent = currentPocket === 'hutang'
+            ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
+            : 'Simpan Transaksi';
           renderChips();
           updateDebtHint();
           updateWarning();
@@ -3612,6 +3632,10 @@ body.authenticated #authGate{display:none}
         showSnackbar('Masukkan total sisa hutang terbaru', false);
         return;
       }
+      if (currentPocket === 'hutang' && !isPlatformDebt(currentCategory) && !document.getElementById('noteInput').value.trim()) {
+        showSnackbar('Catatan wajib diisi untuk tagihan atau pembayaran hutang', false);
+        return;
+      }
 
       const prevState = JSON.parse(JSON.stringify(state));
       const note = document.getElementById('noteInput').value.trim();
@@ -3629,63 +3653,59 @@ body.authenticated #authGate{display:none}
         showSnackbar(`Bayar Sewa ${rp(rawVal)} tercatat (kas & hutang berkurang)`, true);
       } else if (currentPocket === 'hutang') {
         const key = getDebtPlatformKey(currentCategory);
-        const oldBal = state.balances.debts[key] || 0;
+        const oldBal = Number(state.balances.debts[key]) || 0;
+        const platformDebt = isPlatformDebt(currentCategory);
 
-        if (currentType === 'set') {
+        if (platformDebt && currentType === 'set') {
           const newBal = Math.max(0, rawVal);
           const diff = oldBal - newBal;
           if (diff === 0) {
             showSnackbar(`Sisa ${currentCategory} tidak berubah (${rp(newBal)})`, false);
             return;
           }
+          if (!confirm(`Konfirmasi update sisa hutang ${currentCategory}?\n\nSaldo lama: ${rp(oldBal)}\nSaldo terbaru: ${rp(newBal)}\n\nPerubahan ini tidak mengurangi kas usaha lagi.`)) return;
           state.balances.debts[key] = newBal;
           const adjType = diff > 0 ? 'out' : 'in';
           const adjAmount = Math.abs(diff);
           const autoNote = diff > 0
-            ? `Potongan otomatis dari hasil penjualan platform: ${rp(oldBal)} → ${rp(newBal)}`
-            : `Penyesuaian saldo hutang platform: ${rp(oldBal)} → ${rp(newBal)}`;
+            ? `Potongan otomatis settlement platform: ${rp(oldBal)} → ${rp(newBal)}`
+            : `Koreksi saldo hutang platform: ${rp(oldBal)} → ${rp(newBal)}`;
           state.transactions.unshift({
-            id: Date.now(),
-            pocket: 'hutang',
-            type: adjType,
-            category: currentCategory,
-            amount: adjAmount,
-            note: note ? `${note} (${autoNote})` : autoNote,
-            date,
-            time
+            id: Date.now(), pocket: 'hutang', type: adjType, category: currentCategory,
+            amount: adjAmount, note: note ? `${note} (${autoNote})` : autoNote, date, time
           });
-          showSnackbar(
-            diff > 0
-              ? `Potongan platform ${rp(adjAmount)} tercatat. Kas usaha tidak dikurangi lagi.`
-              : `Hutang ${currentCategory} bertambah ${rp(adjAmount)} melalui penyesuaian saldo.`,
-            true
-          );
+          showSnackbar(diff > 0
+            ? `Potongan platform ${rp(adjAmount)} tercatat. Kas usaha tidak dikurangi lagi.`
+            : `Saldo hutang platform bertambah ${rp(adjAmount)} melalui koreksi.`, true);
+        } else if (platformDebt) {
+          showSnackbar('Hutang platform hanya boleh diubah melalui Update Sisa Hutang.', false);
+          return;
         } else if (currentType === 'out') {
-          state.balances.debts[key] = Math.max(0, oldBal - rawVal);
-          state.transactions.unshift({
-            id: Date.now(),
-            pocket: 'hutang',
-            type: 'out',
-            category: currentCategory,
-            amount: rawVal,
-            note: note || 'Update saldo hutang',
-            date,
-            time
-          });
-          showSnackbar(`Hutang ${currentCategory} berkurang ${rp(rawVal)}`, true);
+          if (rawVal > oldBal) {
+            showSnackbar(`Pembayaran melebihi sisa hutang ${rp(oldBal)}. Nominal tidak dapat disimpan.`, false);
+            return;
+          }
+          if (rawVal > (Number(state.balances.usaha) || 0)) {
+            showSnackbar('Saldo kas Dapur Kita tidak cukup untuk pembayaran ini.', false);
+            return;
+          }
+          if (!confirm(`Konfirmasi pembayaran hutang ${currentCategory}?\n\nPembayaran: ${rp(rawVal)}\nSisa hutang setelah bayar: ${rp(oldBal - rawVal)}\nKas Dapur Kita juga akan berkurang ${rp(rawVal)}.`)) return;
+          const groupId = Date.now();
+          state.balances.debts[key] = oldBal - rawVal;
+          state.balances.usaha -= rawVal;
+          state.transactions.unshift(
+            { id: groupId + 1, linkGroup: groupId, pocket: 'hutang', type: 'out', category: currentCategory, amount: rawVal, note, date, time },
+            { id: groupId, linkGroup: groupId, pocket: 'usaha', type: 'out', category: 'Pembayaran Hutang: ' + currentCategory, amount: rawVal, note, date, time }
+          );
+          showSnackbar(`Pembayaran ${rp(rawVal)} tercatat. Kas dan hutang berkurang satu kali.`, true);
         } else {
+          if (!confirm(`Konfirmasi tambah tagihan ${currentCategory} sebesar ${rp(rawVal)}?\n\nSisa hutang berubah dari ${rp(oldBal)} menjadi ${rp(oldBal + rawVal)}. Kas tidak berubah.`)) return;
           state.balances.debts[key] = oldBal + rawVal;
           state.transactions.unshift({
-            id: Date.now(),
-            pocket: 'hutang',
-            type: 'in',
-            category: currentCategory,
-            amount: rawVal,
-            note: note || 'Update saldo hutang',
-            date,
-            time
+            id: Date.now(), pocket: 'hutang', type: 'in', category: currentCategory,
+            amount: rawVal, note, date, time
           });
-          showSnackbar(`Hutang ${currentCategory} bertambah ${rp(rawVal)}`, true);
+          showSnackbar(`Tagihan ${rp(rawVal)} ditambahkan. Kas tidak berubah.`, true);
         }
       } else {
         state.balances[currentPocket] += (currentType === 'in' ? rawVal : -rawVal);
@@ -4428,7 +4448,23 @@ body.authenticated #authGate{display:none}
         }
       }
 
+      const linkedGroup = tx.linkGroup;
       state.transactions.splice(idx, 1);
+      if (linkedGroup) {
+        const linkedIndex = state.transactions.findIndex(item => item.linkGroup === linkedGroup);
+        if (linkedIndex !== -1) {
+          const linked = state.transactions[linkedIndex];
+          if (linked.pocket === 'usaha') {
+            if (linked.type === 'out') state.balances.usaha += Number(linked.amount) || 0;
+            else state.balances.usaha -= Number(linked.amount) || 0;
+          } else if (linked.pocket === 'hutang') {
+            const linkedKey = getDebtPlatformKey(linked.category);
+            if (linked.type === 'out') state.balances.debts[linkedKey] = (state.balances.debts[linkedKey] || 0) + linked.amount;
+            else state.balances.debts[linkedKey] = Math.max(0, (state.balances.debts[linkedKey] || 0) - linked.amount);
+          }
+          state.transactions.splice(linkedIndex, 1);
+        }
+      }
       lastUndoBatch = prevState;
       persistState();
       closeDeleteModal();
