@@ -3438,7 +3438,7 @@ body.authenticated #authGate{display:none}
       document.getElementById('typeOut').style.display = platformMode ? 'none' : 'inline-block';
       document.getElementById('typeIn').style.display = platformMode ? 'none' : 'inline-block';
       if (platformMode && !['set','loan'].includes(currentType)) currentType = 'set';
-      else if (currentType === 'set') currentType = 'out';
+      else if (['set','loan'].includes(currentType)) currentType = 'out';
       document.getElementById('typeOut').textContent = isDebt ? '− Catat Pembayaran' : '− Keluar';
       document.getElementById('typeIn').textContent = isDebt ? '+ Tambah Tagihan' : '+ Masuk';
       document.getElementById('sheetTitle').textContent = isDebt ? 'Kelola Hutang' : 'Catat Transaksi Cepat';
