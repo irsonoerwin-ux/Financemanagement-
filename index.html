@@ -3171,11 +3171,11 @@ body.authenticated #authGate{display:none}
           if (t.type === 'out') {
             amtClass = 'debt-down';
             prefix = '−';
-            titleText = `Kurangi Hutang • ${t.category}`;
+            titleText = `Pembayaran Hutang • ${t.category}`;
           } else {
             amtClass = 'debt-up';
             prefix = '+';
-            titleText = `Tambah Hutang • ${t.category}`;
+            titleText = `Tambah Tagihan • ${t.category}`;
           }
         }
 
@@ -3448,7 +3448,7 @@ body.authenticated #authGate{display:none}
       const rows = [['Tanggal', 'Waktu', 'Kantong', 'Tipe', 'Kategori', 'Nominal', 'Catatan']];
       state.transactions.forEach(t => {
         const tipeLabel = t.pocket === 'hutang'
-          ? (t.type === 'out' ? 'Kurangi Hutang' : 'Tambah Hutang')
+          ? (t.type === 'out' ? 'Pembayaran Hutang' : 'Tambah Tagihan')
           : (t.type === 'in' ? 'Masuk' : 'Keluar');
         rows.push([
           t.date || '',
@@ -3513,7 +3513,12 @@ body.authenticated #authGate{display:none}
       });
 
       const isDebt = pocket === 'hutang';
-      document.getElementById('typeSet').style.display = isDebt && isPlatformDebt(currentCategory) ? 'inline-block' : 'none';
+      const platformMode = isDebt && isPlatformDebt(currentCategory);
+      document.getElementById('typeSet').style.display = platformMode ? 'inline-block' : 'none';
+      document.getElementById('typeOut').style.display = platformMode ? 'none' : 'inline-block';
+      document.getElementById('typeIn').style.display = platformMode ? 'none' : 'inline-block';
+      if (platformMode) currentType = 'set';
+      else if (currentType === 'set') currentType = 'out';
       document.getElementById('typeOut').textContent = isDebt ? '− Catat Pembayaran' : '− Keluar';
       document.getElementById('typeIn').textContent = isDebt ? '+ Tambah Tagihan' : '+ Masuk';
       document.getElementById('sheetTitle').textContent = isDebt ? 'Kelola Hutang' : 'Catat Transaksi Cepat';
@@ -3530,6 +3535,18 @@ body.authenticated #authGate{display:none}
 
       const cats = getActiveCategoryList();
       currentCategory = cats[0];
+      const platformMode = isDebt && isPlatformDebt(currentCategory);
+      document.getElementById('typeSet').style.display = platformMode ? 'inline-block' : 'none';
+      document.getElementById('typeOut').style.display = platformMode ? 'none' : 'inline-block';
+      document.getElementById('typeIn').style.display = platformMode ? 'none' : 'inline-block';
+      if (platformMode) currentType = 'set';
+      else if (currentType === 'set') currentType = 'out';
+      document.getElementById('typeOut').classList.toggle('active', currentType === 'out');
+      document.getElementById('typeIn').classList.toggle('active', currentType === 'in');
+      document.getElementById('typeSet').classList.toggle('active', currentType === 'set');
+      document.getElementById('btnSaveMain').textContent = isDebt
+        ? (currentType === 'set' ? 'Update Sisa Hutang' : currentType === 'out' ? 'Catat Pembayaran' : 'Tambah Tagihan')
+        : 'Simpan Transaksi';
       renderChips();
       updateDebtHint();
       updateWarning();
@@ -3563,8 +3580,15 @@ body.authenticated #authGate{display:none}
         b.textContent = c;
         b.onclick = () => {
           currentCategory = c;
-          if (currentPocket === 'hutang' && !isPlatformDebt(c) && currentType === 'set') currentType = 'out';
-          document.getElementById('typeSet').style.display = currentPocket === 'hutang' && isPlatformDebt(c) ? 'inline-block' : 'none';
+          const platformMode = currentPocket === 'hutang' && isPlatformDebt(c);
+          if (platformMode) currentType = 'set';
+          else if (currentType === 'set') currentType = 'out';
+          document.getElementById('typeSet').style.display = platformMode ? 'inline-block' : 'none';
+          document.getElementById('typeOut').style.display = platformMode ? 'none' : 'inline-block';
+          document.getElementById('typeIn').style.display = platformMode ? 'none' : 'inline-block';
+          document.getElementById('typeOut').classList.toggle('active', currentType === 'out');
+          document.getElementById('typeIn').classList.toggle('active', currentType === 'in');
+          document.getElementById('typeSet').classList.toggle('active', currentType === 'set');
           document.getElementById('typeOut').textContent = currentPocket === 'hutang' ? '− Catat Pembayaran' : '− Keluar';
           document.getElementById('typeIn').textContent = currentPocket === 'hutang' ? '+ Tambah Tagihan' : '+ Masuk';
           document.getElementById('btnSaveMain').textContent = currentPocket === 'hutang'
@@ -3643,12 +3667,22 @@ body.authenticated #authGate{display:none}
       const time = document.getElementById('txTimeInput').value || nowTime();
 
       if (currentCategory === 'Bayar Sewa' && currentPocket === 'usaha' && currentType === 'out') {
-        // Pembayaran sewa nyata: kurangi kas Dapur Kita & kurangi hutang Sewa Tempat sekaligus
+        const rentDebt = Number(state.balances.debts.sewa) || 0;
+        if (rawVal > rentDebt) {
+          showSnackbar(`Pembayaran melebihi sisa hutang sewa ${rp(rentDebt)}. Gunakan transaksi pengeluaran biasa untuk sewa di muka.`, false);
+          return;
+        }
+        if (rawVal > (Number(state.balances.usaha) || 0)) {
+          showSnackbar('Saldo kas Dapur Kita tidak cukup untuk pembayaran sewa.', false);
+          return;
+        }
+        if (!confirm(`Konfirmasi pembayaran sewa ${rp(rawVal)}? Kas dan sisa hutang sewa sama-sama berkurang.`)) return;
+        const groupId = Date.now();
         state.balances.usaha -= rawVal;
-        state.balances.debts.sewa = Math.max(0, (state.balances.debts.sewa || 0) - rawVal);
+        state.balances.debts.sewa = rentDebt - rawVal;
         state.transactions.unshift(
-          { id: Date.now() + 1, pocket: 'hutang', type: 'out', category: 'Sewa Tempat', amount: rawVal, note: note || `Dibayar dari ${CONFIG.usaha.label}`, date, time },
-          { id: Date.now(), pocket: 'usaha', type: 'out', category: 'Bayar Sewa', amount: rawVal, note: note || 'Pembayaran sewa tempat', date, time }
+          { id: groupId + 1, linkGroup: groupId, pocket: 'hutang', type: 'out', category: 'Sewa Tempat', amount: rawVal, note: note || `Dibayar dari ${CONFIG.usaha.label}`, date, time },
+          { id: groupId, linkGroup: groupId, pocket: 'usaha', type: 'out', category: 'Bayar Sewa', amount: rawVal, note: note || 'Pembayaran sewa tempat', date, time }
         );
         showSnackbar(`Bayar Sewa ${rp(rawVal)} tercatat (kas & hutang berkurang)`, true);
       } else if (currentPocket === 'hutang') {
