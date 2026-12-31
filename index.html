@@ -3535,11 +3535,11 @@ body.authenticated #authGate{display:none}
 
       const cats = getActiveCategoryList();
       currentCategory = cats[0];
-      const platformMode = isDebt && isPlatformDebt(currentCategory);
-      document.getElementById('typeSet').style.display = platformMode ? 'inline-block' : 'none';
-      document.getElementById('typeOut').style.display = platformMode ? 'none' : 'inline-block';
-      document.getElementById('typeIn').style.display = platformMode ? 'none' : 'inline-block';
-      if (platformMode) currentType = 'set';
+      const platformModeAfterCategory = isDebt && isPlatformDebt(currentCategory);
+      document.getElementById('typeSet').style.display = platformModeAfterCategory ? 'inline-block' : 'none';
+      document.getElementById('typeOut').style.display = platformModeAfterCategory ? 'none' : 'inline-block';
+      document.getElementById('typeIn').style.display = platformModeAfterCategory ? 'none' : 'inline-block';
+      if (platformModeAfterCategory) currentType = 'set';
       else if (currentType === 'set') currentType = 'out';
       document.getElementById('typeOut').classList.toggle('active', currentType === 'out');
       document.getElementById('typeIn').classList.toggle('active', currentType === 'in');
