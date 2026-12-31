@@ -3557,7 +3557,8 @@ body.authenticated #authGate{display:none}
       document.getElementById('typeOut').classList.toggle('active', type === 'out');
       document.getElementById('typeIn').classList.toggle('active', type === 'in');
       document.getElementById('typeSet').classList.toggle('active', type === 'set');
-      currentCategory = getActiveCategoryList()[0];
+      const activeCategories = getActiveCategoryList();
+      if (!activeCategories.includes(currentCategory)) currentCategory = activeCategories[0];
       if (currentPocket === 'hutang' && !isPlatformDebt(currentCategory) && type === 'set') currentType = 'out';
       document.getElementById('typeSet').style.display = currentPocket === 'hutang' && isPlatformDebt(currentCategory) ? 'inline-block' : 'none';
       document.getElementById('typeOut').textContent = currentPocket === 'hutang' ? '− Catat Pembayaran' : '− Keluar';
