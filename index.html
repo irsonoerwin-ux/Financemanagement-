@@ -3143,6 +3143,13 @@ body.authenticated #authGate{display:none}
       const filtered = state.transactions.filter(t => {
         const searchable = [t.category, t.note, CONFIG[t.pocket]?.label || ''].join(' ').toLocaleLowerCase('id-ID');
         return (!query || searchable.includes(query)) && (type === 'all' || t.type === type) && (!date || t.date === date);
+      }).sort((a, b) => {
+        // Riwayat selalu terbaru di atas: tanggal dahulu, lalu jam.
+        const dateCompare = String(b.date || '').localeCompare(String(a.date || ''));
+        if (dateCompare !== 0) return dateCompare;
+        const timeCompare = String(b.time || '00:00').localeCompare(String(a.time || '00:00'));
+        if (timeCompare !== 0) return timeCompare;
+        return Number(b.id || 0) - Number(a.id || 0);
       });
       document.getElementById('txCount').textContent = filtered.length + ' dari ' + state.transactions.length + ' data';
       if (filtered.length === 0) {
