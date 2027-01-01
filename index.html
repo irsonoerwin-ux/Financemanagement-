@@ -2123,6 +2123,21 @@ body.authenticated #authGate{display:none}
     }
     .revenue-kpi-actual span{color:#CFFAFE;font-weight:800;text-shadow:0 0 9px rgba(34,211,238,.24)}
     .revenue-kpi-actual strong{display:block;color:#E0F2FE;font-size:17px;font-weight:900;text-shadow:0 0 8px rgba(103,232,249,.72),0 0 18px rgba(129,140,248,.48)}
+    .revenue-kpi-actual::before{
+      content:"";position:absolute;inset:-45% -70%;z-index:-1;pointer-events:none;
+      background:linear-gradient(112deg,transparent 34%,rgba(224,242,254,.08) 42%,rgba(165,243,252,.30) 48%,rgba(196,181,253,.20) 52%,transparent 61%);
+      transform:translateX(-42%) rotate(8deg);
+      animation:revenueHoloSweep 6s ease-in-out infinite;
+    }
+    .revenue-kpi-actual::after{
+      content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+      background:radial-gradient(ellipse at 8% 0%,rgba(34,211,238,.20),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(167,139,250,.18),transparent 52%);
+    }
+    @keyframes revenueHoloSweep{
+      0%,18%{transform:translateX(-48%) rotate(8deg);opacity:.35}
+      55%,100%{transform:translateX(48%) rotate(8deg);opacity:.85}
+    }
+    @media(prefers-reduced-motion:reduce){.revenue-kpi-actual::before{animation:none;transform:translateX(0) rotate(8deg);opacity:.35}}
     .revenue-kpi-daily-actual{background:linear-gradient(135deg,rgba(6,182,212,.30),rgba(8,145,178,.13));border:1px solid rgba(34,211,238,.78);box-shadow:inset 0 1px 0 rgba(207,250,254,.20),0 0 18px rgba(6,182,212,.16)}
     .revenue-kpi-daily-actual span{color:#A5F3FC;font-weight:800}
     .revenue-kpi-daily-actual strong{display:block;color:#67E8F9;font-size:17px;font-weight:900;text-shadow:0 0 14px rgba(34,211,238,.55)}
