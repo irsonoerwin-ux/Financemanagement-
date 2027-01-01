@@ -2131,6 +2131,24 @@ body.authenticated #authGate{display:none}
       background:radial-gradient(ellipse at 8% 0%,rgba(103,232,249,.25),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(192,132,252,.22),transparent 52%);
     }
     .revenue-kpi-actual>*{position:relative;z-index:1}
+    .revenue-kpi-actual.is-surplus{
+      background:linear-gradient(118deg,rgba(52,211,153,.48) 0%,rgba(5,150,105,.38) 48%,rgba(16,185,129,.42) 100%);
+      border-color:rgba(110,231,183,.96);
+      box-shadow:inset 0 1px 0 rgba(209,250,229,.48),0 0 24px rgba(52,211,153,.30),0 5px 20px rgba(5,150,105,.24);
+    }
+    .revenue-kpi-actual.is-surplus::before{background:linear-gradient(112deg,transparent 35%,rgba(255,255,255,.05) 43%,rgba(167,243,208,.30) 49%,rgba(255,255,255,.08) 53%,transparent 62%)}
+    .revenue-kpi-actual.is-surplus::after{background:radial-gradient(ellipse at 8% 0%,rgba(110,231,183,.27),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(16,185,129,.22),transparent 52%)}
+    .revenue-kpi-actual.is-surplus span{color:#D1FAE5}
+    .revenue-kpi-actual.is-surplus strong{color:#6EE7B7;text-shadow:0 0 14px rgba(52,211,153,.35)}
+    .revenue-kpi-actual.is-deficit{
+      background:linear-gradient(118deg,rgba(251,113,133,.48) 0%,rgba(190,18,60,.38) 48%,rgba(225,29,72,.42) 100%);
+      border-color:rgba(253,164,175,.96);
+      box-shadow:inset 0 1px 0 rgba(255,228,230,.48),0 0 24px rgba(251,113,133,.30),0 5px 20px rgba(190,18,60,.24);
+    }
+    .revenue-kpi-actual.is-deficit::before{background:linear-gradient(112deg,transparent 35%,rgba(255,255,255,.05) 43%,rgba(254,205,211,.30) 49%,rgba(255,255,255,.08) 53%,transparent 62%)}
+    .revenue-kpi-actual.is-deficit::after{background:radial-gradient(ellipse at 8% 0%,rgba(253,164,175,.27),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(190,18,60,.22),transparent 52%)}
+    .revenue-kpi-actual.is-deficit span{color:#FFE4E6}
+    .revenue-kpi-actual.is-deficit strong{color:#FDA4AF;text-shadow:0 0 14px rgba(251,113,133,.35)}
     @keyframes revenueHoloSweep{0%,15%{transform:translateX(-42%)}65%,100%{transform:translateX(42%)}}
     @media(prefers-reduced-motion:reduce){.revenue-kpi-actual::before{animation:none;transform:translateX(0)}}
     .revenue-kpi-actual span{color:#CFFAFE;font-weight:800;text-shadow:0 0 9px rgba(34,211,238,.24)}
@@ -3917,6 +3935,8 @@ body.authenticated #authGate{display:none}
       const actual=values[11]||0, pct=actual/target*100, remaining=Math.max(0,target-actual);
       const projection=day?actual/day*daysInMonth:0, dailyNeed=remaining/Math.max(1,daysInMonth-day+1);
       const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+      const actualCard=document.getElementById('revenueKpiActual')?.closest('.revenue-kpi-actual');
+      if(actualCard){actualCard.classList.remove('is-surplus','is-deficit');actualCard.classList.add(actual>0?'is-surplus':actual<0?'is-deficit':'is-neutral');}
       put('revenueKpiTarget',rp(target));put('revenueKpiActual',rp(actual));
       put('revenueKpiAchievement',pct.toFixed(1).replace('.',',')+'%');
       put('revenueKpiRemaining',rp(remaining));put('revenueKpiProjection',rp(Math.round(projection)));
