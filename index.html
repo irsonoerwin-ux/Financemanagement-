@@ -2846,12 +2846,8 @@ body.authenticated #authGate{display:none}
       if (!parsed.settings.categories.hutang.in.includes('Sewa Tempat')) {
         parsed.settings.categories.hutang.in.push('Sewa Tempat');
       }
-      if (!parsed.settings.categories.usaha.out.includes('Bayar Sewa')) {
-        parsed.settings.categories.usaha.out.push('Bayar Sewa');
-      }
-      if (!parsed.settings.categories.usaha.out.includes('WiFi Bulanan')) {
-        parsed.settings.categories.usaha.out.push('WiFi Bulanan');
-      }
+      // Jangan menambahkan ulang kategori yang sengaja dihapus pengguna.
+      // Kategori Bayar Sewa dan WiFi Bulanan hanya boleh muncul jika tersimpan di pengaturan pengguna.
       return parsed;
     }
 
