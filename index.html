@@ -2554,7 +2554,7 @@ body.authenticated #authGate{display:none}
           <button type="button" class="btn-secondary" onclick="triggerImportJSON()">⬆ Pulihkan Data dari Backup (JSON)</button>
           <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)" />
           <button type="button" class="btn-secondary" onclick="exportCSV()">⬇ Ekspor Riwayat ke CSV</button>
-          <button type="button" class="btn-warning-outline" onclick="startRealData()">✨ Mulai Data Real (Kosongkan Demo)</button>
+          <button type="button" class="btn-warning-outline" onclick="startRealData()">✨ Terapkan Saldo Awal (Riwayat Tetap)</button>
           <button type="button" class="btn-danger-outline" onclick="resetDemo()">↺ Reset Semua Data ke Demo Awal</button>
         </div>
 
@@ -2595,7 +2595,22 @@ body.authenticated #authGate{display:none}
       cloudVersion=Number(remote.version)||1;
       const p=remote.payload;
       const valid=p&&typeof p==='object'&&p.balances&&Array.isArray(p.transactions)&&p.settings;
-      if(valid){state=ensureStateIntegrity(p);localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+      if(valid){
+        const localRaw=localStorage.getItem(STORAGE_KEY)||localStorage.getItem('keuangan_v5');
+        let localState=null;
+        try{localState=localRaw?JSON.parse(localRaw):null;}catch(_){}
+        const localHasTransactions=localState&&Array.isArray(localState.transactions)&&localState.transactions.length>0;
+        const remoteHasTransactions=p.transactions.length>0;
+        if(localHasTransactions&&!remoteHasTransactions){
+          state=ensureStateIntegrity(localState);
+          localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+          cloudReady=false;cloudConflict=true;document.body.classList.add('authenticated');
+          setAuthMessage('PERLINDUNGAN DATA: Riwayat transaksi lokal ditemukan, tetapi data cloud kosong. Data lokal dipertahankan dan sinkronisasi dihentikan agar tidak tertimpa. Ekspor Backup Data Lengkap sebelum tindakan pemulihan.',true);
+          renderAfterCloudLoad();
+          return;
+        }
+        state=ensureStateIntegrity(p);localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+      }
       else{
         const local=localStorage.getItem(STORAGE_KEY)||localStorage.getItem('keuangan_v5');
         if(local){
@@ -3185,16 +3200,19 @@ body.authenticated #authGate{display:none}
         nextDebtBalances[input.dataset.debtKey] = Math.max(0, Number.parseInt(input.value || '0', 10) || 0);
       });
 
+      if (!Number.isFinite(balUsaha) || balUsaha < 0) {
+        showSnackbar('Saldo awal kas tidak valid.', false);
+        return;
+      }
+      if (!confirm('Terapkan saldo awal kas dan hutang? Riwayat transaksi yang sudah ada akan TETAP DIPERTAHANKAN.')) return;
       state.balances.usaha = balUsaha;
       state.balances.debts = { ...state.balances.debts, ...nextDebtBalances };
-      state.transactions = [];
-      state.settings.lastSewaBilledMonth = currentMonthKey();
       lastUndoBatch = null;
 
       persistState();
       renderDashboard();
       closeAllSheets();
-      showSnackbar('Data demo dikosongkan. Siap input data real!', false);
+      showSnackbar('Saldo awal diperbarui. Seluruh riwayat transaksi tetap dipertahankan.', false);
     }
 
     /* Kelola Sub-Transaksi (Kategori) */
