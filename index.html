@@ -2776,15 +2776,12 @@ body.authenticated #authGate{display:none}
     const DEFAULT_PRESETS = {
       usaha: [
         { label: '+1 Gas 3kg (22rb)', type: 'out', category: 'Gas & Listrik', amount: 22000 },
-        { label: 'WiFi Bulanan (300rb)', type: 'out', category: 'WiFi Bulanan', amount: 300000, special: 'wifi' },
-        { label: 'Bayar Sewa Tempat', type: 'out', category: 'Bayar Sewa', amount: 1500000, special: 'sewa' }
       ],
       hutang: []
     };
 
     const DEFAULT_CATEGORIES = {
       usaha: {
-        out: ['Bahan Baku', 'Gas & Listrik', 'Packaging', 'Iklan/Komisi', 'Bayar Sewa', 'WiFi Bulanan', 'Gaji'],
         in: ['Omzet GrabFood', 'Omzet GoFood', 'Tunai/QRIS', 'Katering/PO']
       },
       hutang: {
@@ -2891,7 +2888,14 @@ body.authenticated #authGate{display:none}
       parsed.settings.presets = { usaha: [], hutang: [] };
       if (parsed.settings.categories) {
         delete parsed.settings.categories.keluarga;
-        if (Array.isArray(parsed.settings.categories.usaha?.out)) parsed.settings.categories.usaha.out = parsed.settings.categories.usaha.out.filter(name => name !== 'Transfer Gaji');
+        if (Array.isArray(parsed.settings.categories.usaha?.out)) {
+          parsed.settings.categories.usaha.out = parsed.settings.categories.usaha.out.filter(name =>
+            name !== 'Transfer Gaji' && name !== 'WiFi Bulanan' && name !== 'Bayar Sewa'
+          );
+        }
+        if (Array.isArray(parsed.settings.categories.usaha?.in)) {
+          parsed.settings.categories.usaha.in = parsed.settings.categories.usaha.in.filter(name => name !== 'WiFi Bulanan' && name !== 'Bayar Sewa');
+        }
       }
       // Pastikan sub-kategori Sewa Tempat & WiFi Bulanan tersedia bagi pengguna lama
       if (!parsed.settings.categories.hutang.out.includes('Sewa Tempat')) {
@@ -2900,8 +2904,6 @@ body.authenticated #authGate{display:none}
       if (!parsed.settings.categories.hutang.in.includes('Sewa Tempat')) {
         parsed.settings.categories.hutang.in.push('Sewa Tempat');
       }
-      // Jangan menambahkan ulang kategori yang sengaja dihapus pengguna.
-      // Kategori Bayar Sewa dan WiFi Bulanan hanya boleh muncul jika tersimpan di pengaturan pengguna.
       return parsed;
     }
 
