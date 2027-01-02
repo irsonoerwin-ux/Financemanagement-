@@ -2884,27 +2884,28 @@ body.authenticated #authGate{display:none}
       delete parsed.settings?.keluargaName;
       if (!parsed.balances.debts) parsed.balances.debts = { grabfood: 0, gofood: 0, sewa: 0 };
       if (typeof parsed.balances.debts.sewa !== 'number') parsed.balances.debts.sewa = 0;
-      if (!parsed.settings) parsed.settings = JSON.parse(JSON.stringify(INITIAL_STATE.settings));
-      if (!parsed.settings.categories) parsed.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      if (!parsed.settings || typeof parsed.settings !== 'object') parsed.settings = JSON.parse(JSON.stringify(INITIAL_STATE.settings));
+      if (!parsed.settings.categories || typeof parsed.settings.categories !== 'object') parsed.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      // Normalisasi struktur kategori agar data lama/tidak lengkap tidak menggagalkan proses login.
+      for (const pocket of ['usaha', 'hutang']) {
+        if (!parsed.settings.categories[pocket] || typeof parsed.settings.categories[pocket] !== 'object') parsed.settings.categories[pocket] = {};
+        for (const type of ['out', 'in']) {
+          if (!Array.isArray(parsed.settings.categories[pocket][type])) {
+            parsed.settings.categories[pocket][type] = [...(DEFAULT_CATEGORIES[pocket]?.[type] || [])];
+          }
+        }
+      }
       parsed.settings.presets = { usaha: [], hutang: [] };
-      if (parsed.settings.categories) {
-        delete parsed.settings.categories.keluarga;
-        if (Array.isArray(parsed.settings.categories.usaha?.out)) {
-          parsed.settings.categories.usaha.out = parsed.settings.categories.usaha.out.filter(name =>
-            name !== 'Transfer Gaji' && name !== 'WiFi Bulanan' && name !== 'Bayar Sewa'
-          );
-        }
-        if (Array.isArray(parsed.settings.categories.usaha?.in)) {
-          parsed.settings.categories.usaha.in = parsed.settings.categories.usaha.in.filter(name => name !== 'WiFi Bulanan' && name !== 'Bayar Sewa');
-        }
-      }
-      // Pastikan sub-kategori Sewa Tempat & WiFi Bulanan tersedia bagi pengguna lama
-      if (!parsed.settings.categories.hutang.out.includes('Sewa Tempat')) {
-        parsed.settings.categories.hutang.out.push('Sewa Tempat');
-      }
-      if (!parsed.settings.categories.hutang.in.includes('Sewa Tempat')) {
-        parsed.settings.categories.hutang.in.push('Sewa Tempat');
-      }
+      delete parsed.settings.categories.keluarga;
+      parsed.settings.categories.usaha.out = parsed.settings.categories.usaha.out.filter(name =>
+        name !== 'Transfer Gaji' && name !== 'WiFi Bulanan' && name !== 'Bayar Sewa'
+      );
+      parsed.settings.categories.usaha.in = parsed.settings.categories.usaha.in.filter(name =>
+        name !== 'WiFi Bulanan' && name !== 'Bayar Sewa'
+      );
+      // Sewa Tempat tetap tersedia khusus untuk pengelolaan hutang sewa.
+      if (!parsed.settings.categories.hutang.out.includes('Sewa Tempat')) parsed.settings.categories.hutang.out.push('Sewa Tempat');
+      if (!parsed.settings.categories.hutang.in.includes('Sewa Tempat')) parsed.settings.categories.hutang.in.push('Sewa Tempat');
       return parsed;
     }
 
