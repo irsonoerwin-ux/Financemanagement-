@@ -301,6 +301,31 @@
       gap: 10px;
       animation: fadeIn 0.25s ease;
     }
+    /* Identitas visual riwayat: hijau untuk uang masuk, merah untuk uang keluar. */
+    .tx-item:has(.tx-amount.in){
+      background:linear-gradient(110deg,rgba(16,185,129,.13),rgba(16,185,129,.035) 72%),var(--surface);
+      border-color:rgba(16,185,129,.42);
+      box-shadow:inset 3px 0 0 rgba(16,185,129,.9);
+    }
+    .tx-item:has(.tx-amount.in) .tx-icon{
+      background:rgba(16,185,129,.18)!important;color:#059669!important;
+    }
+    .tx-item:has(.tx-amount.in) .tx-amount.in{color:#059669;font-weight:800}
+    .tx-item:has(.tx-amount.out){
+      background:linear-gradient(110deg,rgba(244,63,94,.13),rgba(244,63,94,.035) 72%),var(--surface);
+      border-color:rgba(244,63,94,.42);
+      box-shadow:inset 3px 0 0 rgba(244,63,94,.9);
+    }
+    .tx-item:has(.tx-amount.out) .tx-icon{
+      background:rgba(244,63,94,.17)!important;color:#E11D48!important;
+    }
+    .tx-item:has(.tx-amount.out) .tx-amount.out{color:#E11D48;font-weight:800}
+    @media(prefers-color-scheme:dark){
+      .tx-item:has(.tx-amount.in) .tx-icon{color:#6EE7B7!important}
+      .tx-item:has(.tx-amount.in) .tx-amount.in{color:#6EE7B7}
+      .tx-item:has(.tx-amount.out) .tx-icon{color:#FDA4AF!important}
+      .tx-item:has(.tx-amount.out) .tx-amount.out{color:#FDA4AF}
+    }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-6px); }
       to { opacity: 1; transform: translateY(0); }
