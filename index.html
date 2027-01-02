@@ -2922,7 +2922,24 @@ body.authenticated #authGate{display:none}
       queueCloudSync();
     }
 
-    // Penagihan sewa otomatis dinonaktifkan; fitur ini disusun ulang terpisah.
+    // Tagihan sewa bulanan otomatis: Rp1.250.000, jatuh tempo tanggal 9 WIB.
+    function applyMonthlyRentAccrual() {
+      const parts = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+      const part = type => parts.find(item => item.type === type)?.value || '';
+      const year = part('year'), month = part('month'), day = Number(part('day'));
+      if (!year || !month || day < 9) return false;
+      const period = year + '-' + month;
+      state.settings = state.settings || {};
+      if (state.settings.lastSewaBilledMonth === period) return false;
+      const amount = 1250000;
+      state.balances.debts = state.balances.debts || {};
+      state.balances.debts.sewa = (Number(state.balances.debts.sewa) || 0) + amount;
+      state.transactions = Array.isArray(state.transactions) ? state.transactions : [];
+      state.transactions.unshift({id:Date.now(),pocket:'hutang',type:'in',category:'Sewa Tempat',amount,note:'Tagihan sewa otomatis periode '+period+' (jatuh tempo tanggal 9)',date:year+'-'+month+'-09',time:'00:00',subtype:'monthly_rent_accrual',rentPeriod:period});
+      state.settings.lastSewaBilledMonth = period;
+      persistState();
+      return true;
+    }
 
     const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
@@ -4518,6 +4535,7 @@ body.authenticated #authGate{display:none}
     }
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
+        if (applyMonthlyRentAccrual()) renderDashboard();
         renderRevenueKPI();
         scheduleJakartaMidnightRefresh();
       }
@@ -4529,6 +4547,7 @@ body.authenticated #authGate{display:none}
 
     // Kegagalan saat merender dashboard tidak boleh mematikan alur login.
     try {
+      applyMonthlyRentAccrual();
       renderDashboard();
       renderAnalyticsDashboard();
       scheduleJakartaMidnightRefresh();
